@@ -142,6 +142,7 @@ h1,h2,h3{line-height:1.1;margin:0 0 .4em}
     <div class="acts">
       <button id="bEnd" class="pri hide">Encerrar turno</button>
       <button id="bAtk">Atacar</button>
+      <button id="bMan">Manobra</button>
       <button id="bChg">Investida</button>
       <button id="bAbl">Poderes</button>
       <button id="bSpl">Magias</button>
@@ -3426,7 +3427,7 @@ function revealMimic(m){
 }
 
 // ---------- Ações ----------
-function attackCmd(m){
+function attackCmd(m){ G.ultimoAlvo=m.uid;
   const h=G.h;
   if(G.mode==='explore'){
     m.surpreso = !m.aware;
@@ -4780,25 +4781,33 @@ function renderButtons(){
 // ---------- Comandos ----------
 const ACAO_N={livre:'livre',movimento:'movimento',padrao:'padrão',completa:'completa'};
 const Cmd={
+  // Atacar: um toque só. Escolhe o alvo sozinho (o último alvo, se ainda dá; senão o mais ferido ao alcance).
+  atkTargets(){
+    const h=G.h, w=weaponOf(h), list=rangedTargets();
+    if(w.dist) return {tipo:'dist',alvos:list.filter(m=>dist(m,h)<=w.dist&&losMon(m))};
+    const rc=weaponReach(h,w), mn=weaponMinReach(h,w);
+    const corpo=list.filter(m=>dist(m,h)<=rc&&dist(m,h)>=mn);
+    if(corpo.length) return {tipo:'corpo',alvos:corpo};
+    if(w.arr) return {tipo:'arremesso',alvos:list.filter(m=>dist(m,h)<=w.arr&&losMon(m))};
+    return {tipo:'corpo',alvos:[]};
+  },
   atk(){
     if(G.mode==='combat'&&!isHeroTurn()) return;
-    const h=G.h, w=weaponOf(h);
-    let list=rangedTargets();
-    if(!w.dist) {
-      const rc=weaponReach(h,w), mn=weaponMinReach(h,w);
-      const adj=list.filter(m=>dist(m,h)<=rc&&dist(m,h)>=mn);
-      const opts=adj.map(m=>({t:`Atacar ${MONSTERS[m.k].n} com ${w.n.toLowerCase()}`,s:hpWord(m)+condWord(m)+(dist(m,h)>1?` · alcance ${dist(m,h)}`:''),f:()=>attackCmd(m)}));
-      const oh=offhand(h); if(oh && adj.length) opts.forEach(o=>{ if(/^Atacar /.test(o.t)) o.s+=` · + ataque com ${oh.ponta?'a outra ponta':oh.n.toLowerCase()}`; });
-      const madj=list.filter(m=>dist(m,h)<=Math.max(1,rc));
-      if(madj.length) opts.push({t:'Manobra de combate…',s:'Derrubar, desarmar, empurrar, agarrar, quebrar ou fintar (ação padrão).',f:()=>UI.list('Manobra',Object.keys(MANOBRAS).map(k=>({t:MANOBRAS[k],s:`Teste ${k==='fintar'?'de Enganação':'de manobra (+'+manobraBonus(h,k,w)+')'}`,f:()=>UI.chooseTarget(madj,m=>manobra(m,k))})))});
-      if(w.arr) list.filter(m=>dist(m,h)<=w.arr&&losMon(m)).forEach(m=>opts.push({t:`Arremessar ${w.n.toLowerCase()} em ${MONSTERS[m.k].n}`,s:`${dist(m,h)} quadrados · a arma fica no chão`,f:()=>throwWeapon(m)}));
-      if(!opts.length){ log('Nenhum inimigo adjacente. Ande até ele (ou use Investida).'); UI.render(); return; }
-      if(opts.length===1 && !w.arr) return opts[0].f();
-      if(!adj.length && opts.length===1) return opts[0].f();
-      return UI.list('Atacar',opts);
-    }
-    list=list.filter(m=>dist(m,h)<=w.dist&&losMon(m));
-    UI.chooseTarget(list,m=>attackCmd(m));
+    const h=G.h, {tipo,alvos}=Cmd.atkTargets();
+    if(!alvos.length){ log(weaponOf(h).dist?'Nenhum inimigo à vista no alcance da arma.':'Nenhum inimigo ao seu alcance. Ande até ele ou use Investida.'); UI.render(); return; }
+    const m=alvos.find(o=>o.uid===G.ultimoAlvo) || alvos.slice().sort((a,b)=>a.pv/a.pvMax-b.pv/b.pvMax||dist(a,h)-dist(b,h))[0];
+    G.ultimoAlvo=m.uid;
+    if(tipo==='arremesso') return throwWeapon(m);
+    attackCmd(m);
+  },
+  // Manobra: botão próprio. Escolhe a manobra; se houver só um alvo, vai direto.
+  man(){
+    if(G.mode==='combat'&&!isHeroTurn()) return;
+    const h=G.h, w=weaponOf(h), rc=w.dist?1:Math.max(1,weaponReach(h,w));
+    const alvos=rangedTargets().filter(m=>dist(m,h)<=rc);
+    if(!alvos.length){ log('Nenhum inimigo ao seu lado para uma manobra.'); UI.render(); return; }
+    UI.list('Manobra de combate',Object.keys(MANOBRAS).map(k=>({t:MANOBRAS[k],s:k==='fintar'?'Enganação contra os Reflexos do alvo: ele fica desprevenido contra seu próximo ataque.':`Teste de manobra (+${manobraBonus(h,k,w)}) contra o do alvo.`,
+      f:()=>{ if(alvos.length===1) return manobra(alvos[0],k); UI.chooseTarget(alvos,m=>manobra(m,k)); }})),'<p class="note">Gasta uma ação padrão.</p>');
   },
   chg(){ if(!isHeroTurn()) return; const h=G.h; UI.chooseTarget(rangedTargets().filter(m=>dist(m,h)>=2), m=>charge(m)); },
   abl(){
@@ -4905,10 +4914,10 @@ const Cmd={
 <p><b>Desafios e mistérios:</b> altares, fontes, estátuas, baús, prisioneiros, murais, estantes, estranhos e restos de aventureiros têm várias soluções, cada uma com uma perícia diferente — cada herói tem seu jeito de brilhar. Cada abordagem só pode ser tentada uma vez. O primeiro sucesso em cada um dá XP.</p>
 <p><b>Carga:</b> você carrega 10 + 2×Força espaços (–1 por ponto negativo de Força). Armas de duas mãos, escudos pesados e armaduras leves ocupam 2, armaduras pesadas 5, outras armas 1, armas leves e tochas ½, poções, itens alquímicos e pergaminhos ¼, e 1.000 moedas 1. Acima do limite, fica sobrecarregado: –5 de penalidade de armadura e –3m de deslocamento. Nunca mais que o dobro do limite.</p>
 <p><b>Tamanho:</b> criaturas Grandes ocupam 2×2 quadrados e Enormes 3×3. Tamanho muda os testes de manobra (Pequeno –2, Grande +2, Enorme +5).</p>
-<p><b>Manobras:</b> no menu Atacar → Manobra: derrubar, desarmar, empurrar, agarrar, quebrar ou fintar.</p>
+<p><b>Atacar:</b> um toque ataca na hora — o último alvo, se ainda estiver ao alcance, ou o inimigo mais ferido ao seu alcance. Para escolher outro alvo, toque nele no mapa. <b>Manobra</b> é um botão separado: derrubar, desarmar, empurrar, agarrar, quebrar ou fintar.</p>
 <p><b>Chefes:</b> Grogma (andar 5) é protegida pelos quatro filhos; Morvana (10) levanta e explode esqueletos; Sol e Lua (15) se reerguem se a outra não cair em até duas rodadas; Varkhul (20) conversa antes de lutar e luta com a cabeça. Entre os andares 13 e 19 aparecem ameaças de elite (Cinzarel, sucuri, mantícora e centopeia), que deixam tesouros.</p>
 <p><b>Morte:</b> você pode recomeçar o andar atual com o herói como estava ao chegar.</p>
-<p><b>Teclado:</b> setas/WASD/numpad movem (Q E Z C diagonais) · espaço espera · F ataca · V investida · H poderes · M magias · I itens · G pega · T furtivo · R descansa · &gt; desce · P ficha · X visual · N som.</p>
+<p><b>Teclado:</b> setas/WASD/numpad movem (Q E Z C diagonais) · espaço espera · F ataca · B manobra · V investida · H poderes · M magias · I itens · G pega · T furtivo · R descansa · &gt; desce · P ficha · X visual · N som.</p>
 <p class="note"><b>Regras simplificadas de Tormenta20.</b> Números de monstros, armas, magias, poderes e armadilhas seguem Tormenta20 Jogo do Ano, adaptados para um herói solo num jogo de computador; várias regras foram simplificadas e as descrições são resumos próprios. Como o livro calcula os desafios para grupos de quatro, os encontros usam NDs menores, e os dois chefes (Gnarl e Cinzarel) têm metade dos PV — o dragão também ataca uma vez por turno e sopra fogo só uma vez.</p></div>`);
   }
 };
@@ -5563,6 +5572,7 @@ function bind(){
   $('#bWait').onclick=()=>waitTurn();
   $('#bEnd').onclick=()=>{ if(isHeroTurn()) endHeroTurn(); };
   $('#bAtk').onclick=()=>Cmd.atk();
+  $('#bMan').onclick=()=>Cmd.man();
   $('#bChg').onclick=()=>Cmd.chg();
   $('#bAbl').onclick=()=>Cmd.abl();
   $('#bSpl').onclick=()=>Cmd.spl();
@@ -5597,7 +5607,7 @@ function bind(){
     if(k==='>'){ descend(); return; }
     if(k==='?'){ Cmd.help(); return; }
     if(kl==='n'){ const on=!(Sound.sfx||Sound.mus); Sound.setSfx(on); Sound.setMus(on); log(on?'Som ligado.':'Som desligado.'); UI.render(); return; }
-    const map={x:()=>setGfx(UI.gfx==='pixel'?'ascii':'pixel'),f:Cmd.atk,v:Cmd.chg,h:Cmd.abl,m:Cmd.spl,i:Cmd.inv,g:pickUp,t:Cmd.furt,r:rest,p:Cmd.sheet};
+    const map={x:()=>setGfx(UI.gfx==='pixel'?'ascii':'pixel'),f:Cmd.atk,b:Cmd.man,v:Cmd.chg,h:Cmd.abl,m:Cmd.spl,i:Cmd.inv,g:pickUp,t:Cmd.furt,r:rest,p:Cmd.sheet};
     if(map[kl]){ e.preventDefault(); map[kl](); }
   });
 }
