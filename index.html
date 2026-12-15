@@ -931,7 +931,7 @@ const TRAPS_BY_FLOOR = f => f<=3?['agulha','fosso','rede','virote']: f<=5?['foss
 
 const XP_ND = nd => Math.round(nd*1000); // livro: ND × 1.000, dividido pelo número de personagens (aqui, um herói)
 const XP_LEVEL = l => l*(l-1)/2*1000;
-const MAX_LEVEL = 6;
+const MAX_LEVEL = 10;
 
 const ROOM_FLAVOR = [
   'Um salão de colunas rachadas. Musgo cobre inscrições em valkar antigo.',
@@ -1340,9 +1340,10 @@ WEAPONS.lanca_montada={n:'Lança montada',d:'1d8',cr:[20,3],t:'perf',p:'marcial'
 function itemEspacos(h,it){
   if(it.k==='ouro') return 0;
   let e;
-  if(it.k==='arma') e = WEAPONS[it.b].m==='duas'?2:1;
+  // regra da casa: armas leves e tochas ocupam 0,5; poções, alquímicos, pergaminhos etc. ocupam 0,25
+  if(it.k==='arma') e = WEAPONS[it.b].m==='duas'?2 : WEAPONS[it.b].m==='leve'?0.5 : 1;
   else if(it.k==='armadura'){ const A=ARMORS[it.b]; e = A.cat==='pesada'?5 : A.cat==='leve'?2 : it.b==='escudo_pesado'?2:1; }
-  else e = it.b==='tocha'?1:0.5;
+  else e = it.b==='tocha'?0.5:0.25;
   if(e===0.5 && hasPow(h,'inventario_organizado')) e=0.25;
   return e*(it.q||1);
 }
@@ -1422,6 +1423,107 @@ const AUTOMATO_TIPOS = ['ajudante','assassino','atirador','combatente','guardiao
 [['kallyadranoch','servos_do_dragao'],['khalmyr','reparar_injustica'],['lena','ataque_piedoso'],['lena','curandeira_perfeita'],['marah','dom_esperanca'],['megalokk','voz_dos_monstros'],
  ['nimb','transmissao_da_loucura'],['oceano','anfibio'],['oceano','mestre_dos_mares'],['sszzaas','familiar_ofidico'],['tanna_toh','pesquisa_abencoada'],['tanna_toh','voz_da_civilizacao'],
  ['tenebra','zumbificar'],['thyatis','ataque_piedoso'],['thyatis','dom_ressurreicao'],['wynna','teurgista_mistico']].forEach(([g,p])=>{ if(DEITIES[g]&&PC[p]&&!DEITIES[g].pc.includes(p)) DEITIES[g].pc.push(p); });
+
+// ===== v4: nível 10, novos chefes (5 Grogma, 10 Necromante, 15 Sol e Lua, 20 Varkhul) =====
+// Classes: terceiro círculo de magias e habilidades até o 10º nível (livro)
+CLASSES.arcanista.cast.c3=9; CLASSES.clerigo.cast.c3=9; CLASSES.bardo.cast.c3=10; CLASSES.druida.cast.c3=10;
+Object.assign(CLASSES.barbaro.feat,{8:['rd_barbaro4'],9:['instinto2']});
+Object.assign(CLASSES.bardo.feat,{9:['inspiracao3']});
+Object.assign(CLASSES.bucaneiro.feat,{7:['esquiva_sagaz2'],10:['evasao_aprimorada']});
+Object.assign(CLASSES.cacador.feat,{7:['explorador2'],9:['marca_presa3']});
+Object.assign(CLASSES.cavaleiro.feat,{7:['duelo3'],9:['baluarte3']});
+Object.assign(CLASSES.guerreiro.feat,{9:['ataque_especial3']});
+Object.assign(CLASSES.inventor.feat,{7:['encontrar_fraqueza'],8:['fabricar3'],9:['item_magico_menor'],10:['olho_dragao']});
+Object.assign(CLASSES.ladino.feat,{8:['olhos_costas'],10:['evasao_aprimorada']});
+Object.assign(CLASSES.lutador.feat,{7:['casca_grossa2'],9:['golpe_violento']});
+Object.assign(CLASSES.nobre.feat,{10:['palavras6']});
+Object.assign(CLASSES.paladino.feat,{9:['golpe_divino3'],10:['cura_maos3']});
+Object.assign(FEATS,{
+  rd_barbaro4:['Redução de Dano 4','Sua redução de dano aumenta para 4.'],
+  instinto2:['Instinto Selvagem +2','O bônus em dano, Percepção e Reflexos sobe para +2.'],
+  inspiracao3:['Inspiração +3','Pode gastar 6 PM na Inspiração para +3.'],
+  esquiva_sagaz2:['Esquiva Sagaz +2','O bônus na Defesa e em Reflexos sobe para +2.'],
+  evasao_aprimorada:['Evasão Aprimorada','Passando em Reflexos contra dano em área, não sofre nada; falhando, sofre metade (sem armadura pesada).'],
+  explorador2:['Explorador +2','O bônus de Explorador nas masmorras aumenta em +2.'],
+  marca_presa3:['Marca da Presa +1d12','Pode gastar 3 PM na Marca da Presa para +1d12 de dano.'],
+  duelo3:['Duelo +3','Pode gastar 3 PM no Duelo para +3.'],
+  baluarte3:['Baluarte +6','Pode gastar 3 PM no Baluarte para +6.'],
+  ataque_especial3:['Ataque Especial +12','Pode gastar 3 PM no Ataque Especial para +12.'],
+  encontrar_fraqueza:['Encontrar Fraqueza','Ação de movimento e 2 PM: ignora a RD do alvo e, se ele usar armadura ou for construto, +2 nos ataques contra ele (cena).'],
+  fabricar3:['Fabricar Item Superior (3)','Sua arma recebe uma terceira melhoria.'],
+  item_magico_menor:['Fabricar Item Mágico','Você recebe um item mágico menor.'],
+  olho_dragao:['Olho do Dragão','Você reconhece itens mágicos à primeira vista (no jogo, sem efeito extra).'],
+  olhos_costas:['Olhos nas Costas','Você não pode ser flanqueado nem pego desprevenido por estar cercado.'],
+  casca_grossa2:['Casca Grossa +1','+1 na Defesa.'],
+  golpe_violento:['Golpe Violento','+1 no multiplicador de crítico desarmado.'],
+  palavras6:['Palavras Afiadas (6d6)','Pode gastar 3 PM para causar 6d6.'],
+  golpe_divino3:['Golpe Divino (+3d8)','Pode gastar 4 PM para +3d8.'],
+  cura_maos3:['Cura pelas Mãos (3d8+3)','Pode gastar 3 PM para curar 3d8+3.']
+});
+SPELL_PM[3]=6;
+// Magias de 3º círculo (efeitos adaptados à masmorra)
+Object.assign(SPELLS,{
+  erupcao_glacial:{n:'Erupção Glacial',c:3,t:'arcana',e:'Evocação',alvo:'area',forma:'esfera',r:3,alc:12,d:'Estacas de gelo: 4d6 de corte e 4d6 de frio, e caído. Reflexos evita o corte e a queda. +3 PM: +1d6 de cada.',aum:{pm:3}},
+  ferver_sangue:{n:'Ferver Sangue',c:3,t:'arcana',e:'Necromancia',alvo:'inimigo',alc:6,d:'4d8 de fogo e enjoado agora e no início de cada turno do alvo (Fortitude metade e evita o enjoo; dois sucessos encerram).'},
+  lanca_ignea:{n:'Lança Ígnea de Aleph',c:3,t:'arcana',e:'Evocação',alvo:'inimigo',alc:20,d:'4d6 de fogo e 4d6 de perfuração, e o alvo fica em chamas (Reflexos metade e evita as chamas). +2 PM: +1d6 de cada.',aum:{pm:2}},
+  tentaculos:{n:'Tentáculos de Trevas',c:3,t:'arcana',e:'Necromancia',alvo:'area',forma:'esfera',r:2,alc:12,d:'Tentáculos agarram as criaturas na área (manobra com Misticismo) e causam 4d6 de trevas em quem estiver agarrado.'},
+  transformacao_guerra:{n:'Transformação de Guerra',c:3,t:'arcana',e:'Transmutação',alvo:'self',d:'+6 na Defesa, no ataque e no dano corpo a corpo e 30 PV temporários; você não lança magias até o fim da cena.'},
+  enxame_ichabod:{n:'Enxame Rubro de Ichabod',c:3,t:'arcana',e:'Convocação',alvo:'inimigo',alc:12,d:'Um enxame da Tormenta causa 4d12 de ácido em quem estiver nele, no fim de cada um dos seus turnos (5 rodadas).'},
+  coluna_chamas:{n:'Coluna de Chamas',c:3,t:'divina',e:'Evocação',alvo:'area',forma:'esfera',r:1,alc:20,d:'Pilar sagrado: 6d6 de fogo e 6d6 de luz (Reflexos metade).'},
+  heroismo:{n:'Heroísmo',c:3,t:'divina',e:'Encantamento',alvo:'self',d:'Imune a medo, 40 PV temporários e +4 em ataque e dano contra o inimigo de maior ND (cena).'},
+  sopro_salvacao:{n:'Sopro da Salvação',c:3,t:'divina',e:'Evocação',alvo:'self',d:'Cura 2d8+4 PV e remove abalado, atordoado, apavorado, cego, confuso, enjoado, exausto, fatigado ou lento.'},
+  potencia_divina:{n:'Potência Divina',c:3,t:'divina',e:'Transmutação',alvo:'self',d:'Força +4 e RD 10 até o fim da cena; você não lança magias enquanto durar.'},
+  poeira_podridao:{n:'Poeira da Podridão',c:3,t:'divina',e:'Necromancia',alvo:'area',forma:'esfera',r:2,alc:12,d:'Nuvem de energia negativa: 2d8+8 de trevas agora e no início dos seus próximos 2 turnos (Fortitude metade).'},
+  protecao_magia:{n:'Proteção Contra Magia',c:3,t:'divina',e:'Abjuração',alvo:'self',d:'+5 em testes de resistência contra magias e sopros até o fim da cena.'},
+  pele_pedra:{n:'Pele de Pedra',c:3,t:'univ',e:'Transmutação',alvo:'self',d:'Redução de dano 5 até o fim da cena.'},
+  imobilizar:{n:'Imobilizar',c:3,t:'univ',e:'Encantamento',alvo:'inimigo',alc:6,d:'O alvo fica paralisado 1d4 rodadas; se passar em Vontade, fica lento.'},
+  servo_morto_vivo:{n:'Servo Morto-Vivo',c:3,t:'univ',e:'Necromancia',alvo:'self',d:'Um cadáver humanoide adjacente vira um esqueleto parceiro (combatente iniciante) até o próximo descanso.'}
+});
+
+// Monstros novos
+Object.assign(MONSTERS,{
+  grogma:{n:'Grogma Quebra-Elmo, a mãe goblin',ch:'Q',cor:'#e8a547',nd:2,tipo:'humanoide',tam:'Pequeno',pv:24,solo:1,def:17,ini:6,perc:3,fort:8,refl:9,vont:4,desl:6,chefe:1,ai:'grogma',
+    protetores:['zibo','zabo','zubo','zebo'],protAlc:1,sequito:['zibo','zabo','zubo','zebo'],
+    atk:[{n:'cimitarra',b:9,d:'1d6+5',t:'corte',cr:[18,2]}]},
+  zibo:{n:'Zibo',ch:'g',cor:'#9fd65a',nd:.25,tipo:'humanoide',tam:'Pequeno',pv:3,def:13,ini:5,perc:1,fort:2,refl:4,vont:-1,desl:6,filho:1,atk:[{n:'adaga',b:5,d:'1d4',t:'perf',cr:[19,2]}]},
+  zabo:{n:'Zabo',ch:'g',cor:'#8fc64a',nd:.25,tipo:'humanoide',tam:'Pequeno',pv:3,def:13,ini:5,perc:1,fort:2,refl:4,vont:-1,desl:6,filho:1,atk:[{n:'adaga',b:5,d:'1d4',t:'perf',cr:[19,2]}]},
+  zubo:{n:'Zubo',ch:'g',cor:'#afe66a',nd:.25,tipo:'humanoide',tam:'Pequeno',pv:3,def:13,ini:5,perc:1,fort:2,refl:4,vont:-1,desl:6,filho:1,atk:[{n:'funda',b:5,d:'1d4',t:'imp'}],dist:{n:'funda',b:5,d:'1d4',t:'imp',alc:12,chance:.6}},
+  zebo:{n:'Zebo',ch:'g',cor:'#7fb63a',nd:.25,tipo:'humanoide',tam:'Pequeno',pv:3,def:13,ini:5,perc:1,fort:2,refl:4,vont:-1,desl:6,filho:1,poeta:1,atk:[{n:'adaga',b:5,d:'1d4',t:'perf',cr:[19,2]}]},
+  necromante:{n:'Morvana, a necromante',ch:'N',cor:'#b07ad6',nd:5,tipo:'humanoide',pv:36,solo:1,def:21,ini:6,perc:6,fort:6,refl:8,vont:14,desl:6,chefe:1,ai:'necro',
+    protetores:['servo_ossos'],protAlc:2,sequito:['servo_ossos','servo_ossos'],
+    atk:[{n:'adaga ritual',b:10,d:'1d4+3',t:'perf'}],dist:{n:'raio de trevas',b:12,d:'2d6+3',t:'trevas',alc:12,chance:1}},
+  servo_ossos:{n:'Esqueleto servo',ch:'e',cor:'#d8d0c0',nd:.5,tipo:'morto',mind:1,pv:12,def:17,ini:5,perc:2,fort:2,refl:5,vont:8,desl:6,rd:{corte:5,perf:5,frio:5},servo:1,
+    atk:[{n:'espada enferrujada',b:10,d:'1d8+3',t:'corte',cr:[19,2]}]},
+  sol:{n:'Sol, a sentinela dourada',ch:'G',cor:'#f0c14b',nd:4,tipo:'construto',tam:'Grande',pv:36,solo:1,def:22,ini:5,perc:6,fort:12,refl:8,vont:6,desl:6,chefe:1,gemea:'lua',rdAll:2,
+    atk:[{n:'garra solar',b:14,d:'1d8+7',t:'corte',extra:{d:'1d6',t:'fogo'}}]},
+  lua:{n:'Lua, a sentinela prateada',ch:'G',cor:'#c9d6e8',nd:4,tipo:'construto',tam:'Grande',pv:36,solo:1,def:22,ini:5,perc:6,fort:12,refl:8,vont:6,desl:6,chefe:1,gemea:'sol',rdAll:2,sequitoDe:'sol',
+    atk:[{n:'garra lunar',b:14,d:'1d8+7',t:'corte',extra:{d:'1d6',t:'frio'}}]},
+  varkhul:{n:'Varkhul, o Guardião das Runas',ch:'V',cor:'#9fb8d6',nd:10,tipo:'humanoide',tam:'Enorme',pv:130,solo:1,def:27,ini:6,perc:10,fort:18,refl:8,vont:16,desl:6,chefe:1,ai:'varkhul',alcance:2,
+    atk:[{n:'clava de pilar',b:18,d:'2d8+12',t:'imp',cr:[20,2]}],dist:{n:'rocha arremessada',b:16,d:'2d6+10',t:'imp',alc:12,chance:.75}}
+});
+MONSTERS.sol.sequito=['lua'];
+for(const k of ['grogma','zibo','zabo','zubo','zebo']) MONSTERS[k].tam='Pequeno';
+// Os antigos chefes viram ameaças de elite (aparecem às vezes entre os andares 11 e 19)
+for(const k of ['dragao','sucuri','manticora','centopeia']) if(MONSTERS[k]){ delete MONSTERS[k].chefe; MONSTERS[k].elite=1; }
+Object.assign(ENCOUNTERS,{
+  13:[['gargula',1],['ogro',1],['troll',1],['esqueleto_elite',1],['lobo_cavernas',2],['aranha',2],['dragao',1]],
+  14:[['guerreiro_chifres',1],['uktril',1],['cao_inferno',1],['esqueleto_elite',1],['ogro',1],['troll',1],['gargula',2],['sucuri',1]],
+  15:[['troll',1],['ogro',1],['esqueleto_elite',2],['cao_inferno',1],['uktril',1],['sucuri',1]],
+  16:[['troll',1],['ogro',1],['esqueleto_elite',2],['guerreiro_chifres',2],['manticora',1],['cao_inferno',1]],
+  17:[['troll',1],['ogro',2],['esqueleto_elite',2],['uktril',2],['manticora',1],['gargula',2]],
+  18:[['troll',1],['ogro',2],['guerreiro_chifres',2],['cao_inferno',2],['centopeia',1],['esqueleto_elite',2]],
+  19:[['troll',1],['ogro',2],['esqueleto_elite',3],['cao_inferno',2],['centopeia',1],['manticora',1]]
+});
+const BOSS_CYCLE4 = {5:'grogma',10:'necromante',15:'sol',20:'varkhul'};
+bossFor = function(f){ return BOSS_CYCLE4[f]||null; };
+Object.assign(BOSS_ROOM,{
+  grogma:'Uma sala cheia de panelas amassadas e redes de dormir. Uma goblin enorme, de elmo rachado, grita com quatro filhos idênticos — e erra o nome de todos.',
+  necromante:'Velas negras em círculo. Uma mulher de manto cinza ergue a mão, e o chão de ossos começa a se mexer.',
+  sol:'Um portal de pedra com duas gárgulas gigantes, uma dourada e uma prateada. Quando você se aproxima, as duas abrem os olhos ao mesmo tempo.',
+  varkhul:'Um salão tão alto que o teto se perde no escuro. Prateleiras de pedra cobertas de runas sobem pelas paredes. Sentado num trono de pilares, um gigante fecha um livro do tamanho de uma porta e olha para você.'
+});
+Object.assign(FLOOR_NAMES2,{5:'O Ninho de Grogma',10:'O Ossuário de Morvana',15:'O Portal das Sentinelas',20:'A Biblioteca de Varkhul'});
+delete FLOOR_NAMES2[25];
 
 // ===================== SPRITES (pixel art por código) =====================
 // Cada sprite tem 16x16. '.' = transparente. Letras usam a paleta do sprite.
@@ -2152,6 +2254,16 @@ tileSprite = function(ch,f){
   }
   return _tileSprite0(ch,f);
 };
+// ---- v4: chefes novos
+Object.assign(MON_SPR,{
+  grogma:['goblinoid',{s:'#8fbf4d',a:'#a02a2a',b:'#f0c14b'}],
+  zibo:['goblinoid',{s:'#9fd65a',a:'#6b4a26',b:'#4a3020'}], zabo:['goblinoid',{s:'#8fc64a',a:'#4a5a8a',b:'#4a3020'}],
+  zubo:['goblinoid',{s:'#afe66a',a:'#8a6a2a',b:'#4a3020'}], zebo:['goblinoid',{s:'#7fb63a',a:'#7a3a6a',b:'#4a3020'}],
+  necromante:['stranger',{a:'#4a2a5a',b:'#2a1a3a',c:'#c9a0ff'}],
+  servo_ossos:['skeleton',{}],
+  sol:['gargoyle',{a:'#d6a83a',b:'#a07a20'}], lua:['gargoyle',{a:'#c9d6e8',b:'#8a9aae'}],
+  varkhul:['brute',{s:'#9fb8d6',a:'#4a5a7a',b:'#c9a24a'}]
+});
 
 // ===================== MOTOR =====================
 const rnd = n => Math.floor(Math.random()*n);
@@ -2222,7 +2334,7 @@ function weaponOf(h){
   const it=h.eq.arma;
   if(it){ const b=WEAPONS[it.b]; return {...b,key:it.b,mel:it.mel||[],it}; }
   const imp = h.improvisada ? {improvisada:1} : {};
-  if(hasFeat(h,'briga')) return {...WEAPONS.desarmado,n:h.improvisada?'Arma improvisada (Briga)':'Desarmado (Briga)',d:h.nivel>=5?'1d8':'1d6',key:'desarmado',mel:[],briga:1,...imp};
+  if(hasFeat(h,'briga')) return {...WEAPONS.desarmado,n:h.improvisada?'Arma improvisada (Briga)':'Desarmado (Briga)',d:h.nivel>=9?'1d10':h.nivel>=5?'1d8':'1d6',key:'desarmado',mel:[],briga:1,...imp};
   if(h.improvisada) return {...WEAPONS.desarmado,n:'Arma improvisada',key:'desarmado',mel:[],...imp,d:hasPow(h,'estilo_desarmado')?'1d6':'1d3'};
   if(hasPow(h,'estilo_desarmado')) return {...WEAPONS.desarmado,n:'Desarmado',d:'1d6',key:'desarmado',mel:[]};
   const R0=RACE(h);
@@ -2246,7 +2358,7 @@ function calc(h){
   (h.deformSk||[]).forEach(s=>M.sk[s]=(M.sk[s]||0)+2);
   h.poderes.forEach(p=>{ const P=POWERS[p.id]; if(P){ addMods(M,P.mods); if(P.rdT) addMods(M,{rdT:P.rdT}); } });
   (h.pcs||[]).forEach(id=>{ const P=PC[id]; if(!P) return; addMods(M,P.mods); if(P.rdT) addMods(M,{rdT:P.rdT}); });
-  h.parceiros.forEach(p=>{ if(p.enguicado) return; addMods(M,PARTNERS[p.tipo].mods); if(p.tipo2) addMods(M,PARTNERS[p.tipo2].mods); });
+  h.parceiros.forEach(p=>{ if(p.enguicado||p.fora) return; addMods(M,PARTNERS[p.tipo].mods); if(p.tipo2) addMods(M,PARTNERS[p.tipo2].mods); });
   h.buffs.forEach(b=>addMods(M,b.mods));
   M.sk.furt=(M.sk.furt||0)+(SIZE_FURT[R0.tam]||0);
   if(R0.reptiliano && !h.eq.armadura) M.sk.furt+=5;
@@ -2269,11 +2381,12 @@ function calc(h){
   if(hasPow(h,'ao_sabor_do_destino') && L>=6 && !Object.values(h.eq).some(it=>it&&(it.mel||[]).includes('flamejante'))) powArgs(h,'ao_sabor_do_destino').forEach(s=>M.sk[s]=(M.sk[s]||0)+2);
   if(hasPow(h,'escudeiro')){ if(h.eq.armadura) M.def+=1; M.dmg+=1; }
   if(h.buffs.some(b=>b.id==='oficina')){ M.atk+=1; if(h.eq.armadura) M.def+=1; }
-  if(hasFeat(h,'instinto')) addMods(M,{dmg:1,sk:{perc:1,refl:1}});
-  if(hasFeat(h,'rd_barbaro')) M.rd+=2;
-  if(hasFeat(h,'esquiva_sagaz') && !heavy(h)) addMods(M,{def:1,sk:{refl:1}});
+  if(hasFeat(h,'instinto')){ const v=1+nivelTier(h,3,6)-1; addMods(M,{dmg:v,sk:{perc:v,refl:v}}); }
+  if(hasFeat(h,'rd_barbaro')) M.rd+=2+2*Math.floor((h.nivel-5)/3);
+  if(hasFeat(h,'esquiva_sagaz') && !heavy(h)){ const v=nivelTier(h,3,4); addMods(M,{def:v,sk:{refl:v}}); }
+  if(hasFeat(h,'casca_grossa2') && !heavy(h)) addMods(M,{def:1});
   if(hasFeat(h,'rastreador')) addMods(M,{sk:{sobr:2}});
-  if(hasFeat(h,'explorador')){ const s=Math.max(1,A.sab); addMods(M,{def:s,sk:{acro:s,atle:s,furt:s,perc:s,sobr:s}}); }
+  if(hasFeat(h,'explorador')){ const s=Math.max(1,A.sab)+(hasFeat(h,'explorador2')?2:0); addMods(M,{def:s,sk:{acro:s,atle:s,furt:s,perc:s,sobr:s}}); }
   if(hasFeat(h,'bastiao') && heavy(h)) M.rd+=5;
   if(h.buffs.some(b=>b.id==='aura_sagrada')) M.res+=Math.max(0,A.car);
   if(h.eq.escudo && hasPow(h,'solidez')) M.res+=ARMORS[h.eq.escudo.b].def+(hasPow(h,'estilo_arma_escudo')?2:0);
@@ -2401,7 +2514,7 @@ function attackInfo(h,S,w,ranged){
   if(h.buffs.some(b=>b.id==='abencoar_arma') && DEITIES[h.divindade] && DEITIES[h.divindade].arma===w.key) dado=stepDice(dado);
   if(h.buffs.some(b=>b.id==='espada_justiceira') && w.t==='corte' && !ranged) dado=stepDice(dado);
   let thr = w.cr[0] - ((w.mel||[]).includes('precisa')?1:0) - S.M.margem;
-  let mult = w.cr[1] + ((w.mel||[]).includes('macica')?1:0);
+  let mult = w.cr[1] + ((w.mel||[]).includes('macica')?1:0) + (hasFeat(h,'golpe_violento')&&w.key==='desarmado'?1:0);
   if(hasPC(h,'armas_ambicao') && weaponProf(h,w)) thr-=1;
   if(hasPC(h,'tradicao_linwu') && w.katana && prof(h,'marcial')) thr-=1;
   if(hasFeat(h,'golpe_cruel') && w.key==='desarmado') thr-=1;
@@ -2458,17 +2571,18 @@ function genFloor(f){
   const occupied=new Set();
   const free=(r)=>{ for(let k=0;k<60;k++){ const x=r.x+rnd(r.w), y=r.y+rnd(r.h); const key=x+','+y; if(map[y][x]==='.' && !occupied.has(key)){ occupied.add(key); return {x,y}; } } return null; };
   map[start.cy][start.cx]='<'; occupied.add(start.cx+','+start.cy);
-  map[far.cy][far.cx]='>'; occupied.add(far.cx+','+far.cy);
+  if(f<20){ map[far.cy][far.cx]='>'; occupied.add(far.cx+','+far.cy); }
   const freeBig=(r,s)=>{ for(let k=0;k<80;k++){ const x=r.x+rnd(Math.max(1,r.w-s+1)), y=r.y+rnd(Math.max(1,r.h-s+1)); let ok=true; for(let yy=y;yy<y+s&&ok;yy++) for(let xx=x;xx<x+s;xx++){ if(map[yy]===undefined||map[yy][xx]!=='.'||occupied.has(xx+','+yy)){ ok=false; break; } } if(ok){ for(let yy=y;yy<y+s;yy++) for(let xx=x;xx<x+s;xx++) occupied.add(xx+','+yy); return {x,y}; } } return null; };
   const place=(r,k)=>{ const s=SIZE_SQ[MONSTERS[k].tam]||1; return s>1?freeBig(r,s):free(r); };
   const st={map,rooms,mons:[],items:[],traps:[],feats:{},start:{x:start.cx,y:start.cy}};
-  const enc = ENCOUNTERS[Math.min(f,12)];
+  const enc = ENCOUNTERS[Math.min(f,19)];
   const mid = rooms.slice(1);
   mid.forEach(r=>{
     r.flavor=pick(ROOM_FLAVOR);
     const boss=bossFor(f);
     if(r===far && boss){
       const p=place(r,boss)||free(r); if(p) st.mons.push(mkMon(boss,p.x,p.y,false));
+      (MONSTERS[boss].sequito||[]).forEach(k=>{ const q=place(r,k); if(q) st.mons.push(mkMon(k,q.x,q.y,false)); });
       r.flavor = BOSS_ROOM[boss];
       return;
     }
@@ -2623,6 +2737,7 @@ function heroSave(id,cd,label,opts={}){
   if(opts.veneno) b+=(RACE(h).resVeneno||0)+(hasPC(h,'sangue_ofidico')?5:0);
   if(opts.medo && hasPC(h,'coragem_total')){ log(`${label}: você é imune a medo.`,'good'); return true; }
   if(opts.movimento && hasPow(h,'desejo_liberdade')) b+=5;
+  if(opts.magia && h.buffs.some(x=>x.id==='protecao_magia')) b+=5;
   if(opts.movimento && hasPow(h,'escapista')) b+=5;
   if(opts.magia && hasPow(h,'supersticao')) b+=5;
   if((opts.medo||opts.mental) && hasPow(h,'convencido')) b+=5;
@@ -2692,6 +2807,7 @@ function dmgMon(m,amt,type,magic,opts={}){
   const fis=['corte','perf','imp'].includes(type);
   let rd=((M0.rd&&M0.rd[type])||0);
   if(M0.rdAll) rd=Math.max(rd,M0.rdAll);
+  if(m.pele>0) rd+=10;
   if(M0.rdMag && !magic) rd=Math.max(rd,M0.rdMag);
   if(opts.ignoraRD) rd=Math.max(0,rd-opts.ignoraRD);
   if(M0.metadeFisico && fis) amt=Math.floor(amt/2);
@@ -2708,6 +2824,7 @@ function dmgMon(m,amt,type,magic,opts={}){
 }
 function killMon(m){
   const M0=MONSTERS[m.k], h=G.h;
+  if(M0.gemea && sentinelaCai(m)) return;
   log(`${M0.n} foi derrotado!`,'kill');
   let xp=XP_ND(M0.nd); if(M0.nd<=h.nivel-5) xp=0;
   gainXP(xp);
@@ -2719,9 +2836,12 @@ function killMon(m){
   if(G.bravataAudaz && M0.chefe){ G.bravataAudaz=0; addBuff({id:'bravata_audaz',n:'Bravata Audaz cumprida',mods:{pmN:2},dur:'andares',andares:5}); log('Bravata Audaz cumprida! +2 PM por nível nos próximos andares.','epic'); }
   if(M0.chefe){
     G.items.push({x:m.x,y:m.y,item:{id:newId(),k:'ouro',q:300*G.floor}}); G.items.push({x:m.x,y:m.y,item:randomLoot(G.floor+3)});
-    if(m.k==='dragao'){ G.won=true; log('Cinzarel tomba sobre o próprio tesouro. As Catacumbas de Leverick estão vencidas — por enquanto. Em algum lugar, um hynne ri e já planeja o próximo setor.','epic'); }
+    if(m.k==='varkhul'){ G.won=true; G.vk=G.vk||{}; G.vk.paz=0; log('Varkhul cai de joelhos e, depois, de vez. O salão inteiro estremece. As Catacumbas de Leverick estão vencidas.','epic'); }
+    else if(m.k==='grogma'){ log('Grogma desaba gritando o nome errado de todos os filhos. Os goblins que restam fogem chorando pela mamãe.','epic'); G.mons.filter(o=>o.pv>0&&MONSTERS[o.k].filho).forEach(o=>{ o.pv=0; G.mons.splice(G.mons.indexOf(o),1); }); }
+    else if(m.k==='necromante'){ log('Morvana cai, e todos os ossos do salão desmoronam com ela.','epic'); G.mons.filter(o=>o.pv>0&&MONSTERS[o.k].servo).forEach(o=>{ o.pv=0; }); G.mons=G.mons.filter(o=>!(MONSTERS[o.k].servo&&o.pv<=0)); }
     else if(m.k==='orc_chefe') log('Gnarl desaba sobre o trono de escudos. Os orcs do labirinto estão sem líder.','epic');
     else log(`${M0.n} tomba. O caminho para baixo está livre.`,'epic');
+  } else if(M0.elite){ G.items.push({x:m.x,y:m.y,item:{id:newId(),k:'ouro',q:100*G.floor}}); G.items.push({x:m.x,y:m.y,item:randomLoot(G.floor+2)}); log(`${M0.n} era uma ameaça de elite: deixa um tesouro para trás.`,'good');
   } else if(Math.random()<.22){ G.items.push({x:m.x,y:m.y,item: Math.random()<.6?{id:newId(),k:'ouro',q:d(10)*G.floor*2}:randomLoot(G.floor)}); }
 }
 function postHit(h,S,m,w,ranged,golpe,opts,r,tot,furtivo){
@@ -2781,8 +2901,8 @@ function partnerPV(h){ return h.parceiros.reduce((s,p)=>s+(PARC_PV[p.nivel||'ini
 function refreshPartnerPV(h){ h.pvParc=partnerPV(h); }
 // Regra da casa: se um dano fosse deixar o herói com PV negativos, um parceiro aleatório o recebe no lugar dele e morre.
 function partnerTakes(amt,src){
-  const h=G.h; if(!h.parceiros.length) return false;
-  const p=h.parceiros.splice(rnd(h.parceiros.length),1)[0];
+  const h=G.h; const ok=h.parceiros.filter(p=>!p.fora); if(!ok.length) return false;
+  const p=h.parceiros.splice(h.parceiros.indexOf(pick(ok)),1)[0];
   log(`${p.nome} se joga na frente${src?' de '+String(src).toLowerCase():''} e recebe o golpe (${amt}) no seu lugar. ${p.nome} morre.`,'epic');
   fx(h.x,h.y,'salvo','#9fd08a'); if(typeof Sound!=='undefined') Sound.play('sacrificio');
   h.pvParc=Math.min(h.pvParc||0,partnerPV(h));
@@ -2810,6 +2930,7 @@ function healHero(n,src,opts={}){
 
 // ---------- Ataque do herói ----------
 function heroAttack(m,opts={}){
+  if(!opts.extra) m=protetorRedirect(m);
   const h=G.h, S=calc(h), M0=MONSTERS[m.k];
   const w = opts.weapon || weaponOf(h);
   const ranged = opts.ranged!=null ? opts.ranged : (!!w.dist || (opts.throw&&w.arr));
@@ -2821,6 +2942,9 @@ function heroAttack(m,opts={}){
   if(h.tg.atkPoderoso && hasPow(h,'ataque_poderoso') && (!ranged || (opts.throw&&hasPow(h,'arremesso_potente')))){ atk-=2; dmgB+=5; }
   if(ranged && dist(m,h)<=1 && !hasPow(h,'disparo_preciso') && !(w.p==='fogo'&&hasPow(h,'grudar_o_cano'))) atk-=5;
   if(!ranged && hasPow(h,'ataque_acrobatico') && G.act && G.act.moved>0){ atk+=2; dmgB+=2; }
+  if(m.fraqueza){ ignoraRD=Math.max(ignoraRD,99); if(['humanoide','construto'].includes(M0.tipo)) atk+=2; }
+  if(m.heroismo && h.buffs.some(b=>b.id==='heroismo')){ atk+=4; dmgB+=4; }
+  if(m.k==='varkhul' && G.vk && G.vk.fraqueza) thr-=2;
   if(m.vindicacao){ atk+=m.vindicacao; extras.push({d:m.vindicacao+'d8',t:w.t}); } else if(G.mons.some(o=>o.vindicacao&&o.pv>0)) atk-=5;
   if(m.coragem) atk+=2;
   if(h.buffs.some(b=>b.id==='duasArmas')) atk-=2;
@@ -2831,12 +2955,12 @@ function heroAttack(m,opts={}){
   if(h.tg.defensivo && hasPow(h,'combate_defensivo') && !opts.extra){ atk-=2; addBuff({id:'combate_defensivo',n:'Combate Defensivo',mods:{def:5},r:1}); }
   if(!opts.extra){
     if(h.tg.atkEsp && hasFeat(h,'ataque_especial')){
-      const c=h.nivel>=5?2:1;
+      const c=Math.min(nivelTier(h,1,4),Math.max(1,h.pm));
       if(h.pm>=c){ h.pm-=c; const v=4*c; if(h.tg.atkEspModo==='dano') dmgB+=v; else if(h.tg.atkEspModo==='metade'){ atk+=v/2; dmgB+=v/2; } else atk+=v; log(`Ataque Especial (${c} PM): +${v}.`);
         if(hasPow(h,'romper') && h.tg.romper && h.pm>=1){ h.pm--; ignoraRD=10; log('Romper Resistências (1 PM).'); } }
     }
     if(!ranged && h.tg.golpeDivino && hasFeat(h,'golpe_divino') && h.pm>=2){
-      let c=2, n=1; if(h.nivel>=5 && h.pm>=3){ c=3; n=2; } h.pm-=c; atk+=Math.max(0,S.A.car);
+      let n=Math.min(nivelTier(h,1,4),h.pm-1), c=n+1; h.pm-=c; atk+=Math.max(0,S.A.car);
       const dd = hasPow(h,'arma_sagrada') && DEITIES[h.divindade] && DEITIES[h.divindade].arma===w.key ? 'd12':'d8';
       extras.push({d:n+dd,t:w.t}); log(`Golpe Divino (${c} PM)!`);
       if(hasPow(h,'fulgor_divino')) G.mons.filter(o=>o.pv>0&&dist(o,h)<=6&&seeMon(o)).forEach(o=>{ o.cond.ofuscado=1; });
@@ -2945,11 +3069,11 @@ function monAttack(m,a,ranged){
   if(h.cond.inconsciente) def-=10;
   else if(h.cond.caido) def+= ranged?5:-5;
   if(h.cond.paralisado) def-=10;
-  if(G.ambush && !hasFeat(h,'esquiva_sobrenatural') && !hasPow(h,'esquiva_sobrenatural') && !powArgs(h,'familiar').includes('falcao') && !h.cond.desprevenido) def-=5;
+  if(G.ambush && !hasFeat(h,'olhos_costas') && !hasFeat(h,'esquiva_sobrenatural') && !hasPow(h,'esquiva_sobrenatural') && !powArgs(h,'familiar').includes('falcao') && !h.cond.desprevenido) def-=5;
   if(h.bravataImp) def-=5;
   const esp=h.buffs.find(b=>b.id==='imagem_espelhada'); if(esp) def+=esp.v;
   const em=h.buffs.find(b=>b.id==='escudo_magico_r'); if(em) def+=em.v;
-  if(h.tg.baluarte && hasFeat(h,'baluarte') && !h.buffs.some(b=>b.id==='baluarte') && h.pm>=1 && !h.cond.inconsciente){ const c=(h.nivel>=5&&h.pm>=2)?2:1; h.pm-=c; addBuff({id:'baluarte',n:'Baluarte',v:2*c,mods:{def:2*c},r:1}); def+=2*c; log(`Baluarte (${c} PM): +${2*c} na Defesa.`); }
+  if(h.tg.baluarte && hasFeat(h,'baluarte') && !h.buffs.some(b=>b.id==='baluarte') && h.pm>=1 && !h.cond.inconsciente){ const c=Math.max(1,Math.min(nivelTier(h,1,4),h.pm)); h.pm-=c; addBuff({id:'baluarte',n:'Baluarte',v:2*c,mods:{def:2*c},r:1}); def+=2*c; log(`Baluarte (${c} PM): +${2*c} na Defesa.`); }
   if(h.buffs.some(b=>b.id==='postura_foco')){ G.focoPM=G.focoPM||0; if(G.focoPM<h.nivel){ G.focoPM++; h.pm++; h.pmTemp=(h.pmTemp||0)+1; } }
   let b=a.b - monAtkPen(m,!ranged) + (m.frenesi||0) + (m.urro?2:0);
   if(m.desarmado && !isNatural(a)) b-=2;
@@ -2995,6 +3119,7 @@ function monTurn(m){
   m.surpreso=false; delete m.cond.desprevenido; m.garrasAcertos=0;
   if(M0.regen && m.pv<m.pvMax){ if(m.regenOff) m.regenOff=false; else m.pv=Math.min(m.pvMax,m.pv+M0.regen); }
   if(m.cond.chamas){ const v=d(6); log(`${M0.n} queima (${v}).`); dmgMon(m,v,'fogo',true); if(m.pv<=0) return; if(Math.random()<.35) delete m.cond.chamas; }
+  if(m.fervendo){ let v=R('4d8'); if(monSave(m,'fort',m.fervendo.cd)){ v=Math.floor(v/2); m.fervendo.ok++; } else setCond(m,'enjoado',1,'enjoado'); log(`O sangue de ${M0.n} ferve (${v}).`); dmgMon(m,v,'fogo',true); if(m.fervendo&&m.fervendo.ok>=2) m.fervendo=null; if(m.pv<=0) return; }
   if(m.acida>0){ const v=R('2d6'); m.acida--; log(`O ácido corrói ${M0.n} (${v}).`); dmgMon(m,v,'acido',true); if(m.pv<=0) return; }
   if(m.cond.adormecido) return;
   if(condOn(m.cond,'enfeiticado')){ log(`${M0.n} observa você, encantado.`); return; }
@@ -3019,7 +3144,7 @@ function monTurn(m){
   if(M0.sopro && !m.soproGasto && dist(m,h)<=M0.sopro.r && losMon(m) && !padUsed && Math.random()<.6){
     m.soproGasto=1; let v=R(M0.sopro.d); log(`${M0.n} cospe fogo!`,'bad');
     if(UI.blast) UI.blast(m,h);
-    if(heroSave('refl',M0.sopro.cd,'Sopro',{magia:1,area:1})) v = hasFeat(h,'evasao')&&!heavy(h)?0:Math.floor(v/2); else if(M0.sopro.chamas) h.cond.chamas=1;
+    if(heroSave('refl',M0.sopro.cd,'Sopro',{magia:1,area:1})) v = hasFeat(h,'evasao')&&!heavy(h)?0:Math.floor(v/2); else if(hasFeat(h,'evasao_aprimorada')&&!heavy(h)) v=Math.floor(v/2); else if(M0.sopro.chamas) h.cond.chamas=1;
     if(v) log(`O sopro causa ${dmgHero(v,M0.sopro.t,parseDice(M0.sopro.d).n,{src:M0.n,magic:true})} de dano.`,'hurt');
     return;
   } else if(M0.sopro && !M0.sopro.unico && m.soproGasto && Math.random()<.5){ m.soproGasto=0; moveUsed=true; }
@@ -3034,6 +3159,7 @@ function monTurn(m){
   if(M0.mauCheiro && !m.cheiroGasto && dist(m,h)<=2){
     m.cheiroGasto=1; log(`${M0.n} expele um gás fétido!`,'bad'); if(!(RACE(h).imune||[]).includes('veneno') && !heroSave('fort',15,'Mau cheiro',{veneno:1})){ h.cond.enjoado=d(6); log('Você fica enjoado.','bad'); } return;
   }
+  if(M0.ai && BOSS_AI[M0.ai] && !G.dead && !h.cond.inconsciente && BOSS_AI[M0.ai](m)) return;
   const invis=h.buffs.some(b=>b.id==='invisivel');
   const reach=M0.alcance||1;
   if(h.cond.agarrado===m.uid && dist(m,h)>reach) delete h.cond.agarrado;
@@ -3073,12 +3199,14 @@ function wander(m){
 function startCombat(list){
   const h=G.h, S=calc(h);
   if(G.mode==='combat'){ list.forEach(joinCombat); return; }
+  if(list.some(m=>m.k==='varkhul') && !(G.vk&&G.vk.falou)){ varkhulDialogo(list); return; }
   G.mode='combat'; G.golpeMagico=0; G.focoPM=0;
   let ini=S.sk.inic; if(hasPow(h,'presenca_paralisante')) ini+=Math.max(0,S.A.car);
   const hi=d(20)+ini;
   G.cmb={order:[{hero:1,ini:hi}],idx:-1,round:1,lostSight:0};
   list.forEach(m=>{ m.aware=true; G.cmb.order.push({m,ini:d(20)+MONSTERS[m.k].ini}); });
   G.cmb.order.sort((a,b)=>b.ini-a.ini);
+  if(G.vk && G.vk.primeiro && list.some(m=>m.k==='varkhul')){ G.vk.primeiro=0; const i=G.cmb.order.findIndex(o=>o.hero); G.cmb.order.unshift(G.cmb.order.splice(i,1)[0]); }
   G.cmb.heroFirst = !!G.cmb.order[0].hero;
   refreshPartnerPV(h); h.medicoUsado=false; G.inofensiva=0; G.fome=0; G.pesquisa=0; G.piqueiro=0;
   if(h.missaPV) h.pvTemp=Math.max(h.pvTemp||0,h.missaPV);
@@ -3094,13 +3222,13 @@ function joinCombat(m){
   log(`${MONSTERS[m.k].n} entra no combate.`,'combat');
 }
 function endCombat(){
-  G.mode='explore'; G.cmb=null; G.ambush=false;
+  G.mode='explore'; G.cmb=null; G.ambush=false; G.poeira=null;
   const h=G.h;
   h.buffs=h.buffs.filter(b=>b.dur!=='cena' && typeof b.r!=='number');
   h.duelo=null; h.ateAcertar=null; h.agarrando=null;
   if(h.bravataImp && !G.dead){ h.bravataImp=0; addBuff({id:'bravata_vitoria',n:'Bravata cumprida',mods:{atk:2,margem:2},dur:'andar'}); log('Bravata cumprida! +2 no ataque e na margem de ameaça até o fim do andar.','epic'); }
   h.inv=h.inv.filter(i=>!i.instavel); for(const s in h.eq) if(h.eq[s]&&h.eq[s].instavel) h.eq[s]=null;
-  h.parceiros.forEach(p=>{ if(p.tmp){ p.nivel=p.nivelBase||'iniciante'; p.tmp=0; } p.enguicado=0; if(p.homunculo) p.tipo2=null; });
+  h.parceiros.forEach(p=>{ if(p.tmp){ p.nivel=p.nivelBase||'iniciante'; p.tmp=0; } p.enguicado=0; p.fora=0; if(p.homunculo) p.tipo2=null; });
   h.improvisada=h.improvisada&&weaponOf(h).improvisada?h.improvisada:0;
   for(const k of Object.keys(h.cond)) if(!['envenenado','inconsciente','fraco'].includes(k)) delete h.cond[k];
   if(h.pmTemp){ h.pm=Math.max(0,h.pm-h.pmTemp); h.pmTemp=0; }
@@ -3118,7 +3246,7 @@ function nextTurn(){
     if(G.mode!=='combat'){ UI.render(); return; }
     if(!aliveInCombat().length){ endCombat(); UI.render(); if(G.won && !G.wonShown){ G.wonShown=true; UI.victory(); } return; }
     G.cmb.idx++;
-    if(G.cmb.idx>=G.cmb.order.length){ G.cmb.idx=0; G.cmb.round++; G.cmb.armaEsp=0; G.piqueiro=0; G.outono=0; G.cmb.order=G.cmb.order.filter(o=>o.hero||o.m.pv>0); }
+    if(G.cmb.idx>=G.cmb.order.length){ G.cmb.idx=0; G.cmb.round++; G.cmb.armaEsp=0; G.piqueiro=0; G.outono=0; G.cmb.order=G.cmb.order.filter(o=>o.hero||o.m.pv>0); sentinelaRevive(); }
     const o=G.cmb.order[G.cmb.idx];
     if(o.hero){ G.ambush=false; if(heroTurnStart()){ UI.render(); return; } continue; }
     if(o.m.pv>0) monTurn(o.m);
@@ -3137,6 +3265,7 @@ function heroTurnStart(){
   if(h.bravataImp) h.cond.desprevenido=1;
   if(h.buffs.some(b=>b.id==='aura_sagrada') && hasPow(h,'aura_de_cura') && h.pv>0 && h.pv<S.pv) healHero(5+Math.max(0,S.A.car),'Aura de Cura');
   if(G.servos>0){ G.servos--; G.mons.filter(m=>m.pv>0&&dist(m,h)<=1).forEach(m=>{ const v=Math.max(1,R('1d6')-1); log(`Os kobolds capangas espetam ${MONSTERS[m.k].n}: ${dmgMon(m,v,'perf',false)}.`,'hit'); }); }
+  if(G.poeira && G.poeira.n>0){ G.poeira.n--; G.mons.filter(m=>m.pv>0&&G.poeira.uids.includes(m.uid)).forEach(m=>{ let v=R('2d8+8'); if(monSave(m,'fort',G.poeira.cd)) v=Math.floor(v/2); log(`A poeira da podridão corrói ${MONSTERS[m.k].n}: ${dmgMon(m,v,'trevas',true)}.`,'hit'); }); if(!G.poeira.n) G.poeira=null; }
   if(G.enxame){ G.enxame.r--; G.mons.filter(m=>m.pv>0&&dist(m,G.enxame)<=1).forEach(m=>{ log(`O enxame rubro corrói ${MONSTERS[m.k].n}: ${dmgMon(m,R(G.enxame.d),'acido',true)}.`,'hit'); }); if(G.enxame.r<=0) G.enxame=null; }
   const seen=aliveInCombat().some(o=>losMon(o.m) && dist(o.m,h)<=14);
   G.cmb.lostSight = seen?0:G.cmb.lostSight+1;
@@ -3263,7 +3392,7 @@ function triggerTrap(t){
   if(T.cond){ if(!heroSave(sv,cd,T.n,{...tOpt,medo:T.cond==='abalado',movimento:T.cond==='enredado'})){ h.cond[T.cond]= T.cond==='enredado'?1:'cena'; if(T.cond==='enredado') h.enredadoCD=20; log(T.cond==='enredado'?'Uma rede cai sobre você!':'Um medo sobrenatural toma conta de você.','bad'); } return; }
   if(T.venenoGas){ if((R0.imune||[]).includes('veneno')){ log('O gás não o afeta.'); return; } const ok=heroSave(sv,cd,T.n,{...tOpt,veneno:1}); h.cond.envenenado=R('2d4'); h.venenoDado=ok?'1d6':'1d12'; log('O gás venenoso arde nos pulmões.','bad'); return; }
   let v=R(T.dano);
-  if(T.semSave){ if(heroSave(sv,cd,T.n,tOpt)) v=hasFeat(h,'evasao')&&!heavy(h)?0:Math.floor(v/2); }
+  if(T.semSave){ if(heroSave(sv,cd,T.n,tOpt)) v=hasFeat(h,'evasao')&&!heavy(h)?0:Math.floor(v/2); else if(hasFeat(h,'evasao_aprimorada')&&!heavy(h)) v=Math.floor(v/2); }
   else if(heroSave(sv,cd,T.n,tOpt)){ log('Você evita a armadilha.','good'); return; }
   if(v) log(`${T.n}: ${dmgHero(v,T.t,parseDice(T.dano).n,{src:T.n,magic:T.t==='fogo'})} de dano.`,'bad');
   if(T.dano2 && !G.dead) log(`Estacas: ${dmgHero(R(T.dano2),'perf',2,{src:T.n})}.`,'bad');
@@ -3428,7 +3557,7 @@ function rest(){
   const vig=h.parceiros.some(p=>p.tipo==='vigilante');
   if(Math.random()<(vig?.1:.2)){
     log('Passos na escuridão interrompem seu descanso!','bad');
-    const [k]=pick(ENCOUNTERS[Math.min(G.floor,12)]); const placed=[];
+    const [k]=pick(ENCOUNTERS[Math.min(G.floor,19)]); const placed=[];
     for(let t=0;t<200&&placed.length<1;t++){ const x=h.x+rnd(13)-6, y=h.y+rnd(13)-6; if(isWalk(x,y)&&!monAt(x,y)&&dist({x,y},h)>=3&&!(x===h.x&&y===h.y)){ const m=mkMon(k,x,y,false); m.aware=true; G.mons.push(m); placed.push(m); } }
     if(placed.length){ G.ambush=true; computeFOV(); startCombat(placed); return; }
   }
@@ -3539,7 +3668,7 @@ function spellCD(h,id){ const S=calc(h); let cd=10+Math.floor(h.nivel/2)+S.A[spe
 const SPELL_ENERGY={explosao_chamas:'fogo',bola_fogo:'fogo',toque_chocante:'eletr',relampago:'eletr',flecha_acida:'acido',sopro_uivantes:'frio',miasma:'acido'};
 function familiarCD(h,save){ const f=powArgs(h,'familiar'); return ((save==='vont'&&f.includes('borboleta'))||(save==='fort'&&(f.includes('cobra')||hasPC(h,'familiar_ofidico')))||(save==='refl'&&f.includes('lagarto')))?1:0; }
 function knownSpells(h){ const s=[...h.magias]; [...(h.magiasRaca||[]),...(h.magiasExtra||[])].forEach(r=>{ if(!s.includes(r.id)) s.push(r.id); }); return s; }
-function maxCircle(h){ const C=CLASSES[h.classe]; if(!C.cast) return 1; return h.nivel>=C.cast.c2?2:1; }
+function maxCircle(h){ const C=CLASSES[h.classe]; if(!C.cast) return 1; return (C.cast.c3&&h.nivel>=C.cast.c3)?3:h.nivel>=C.cast.c2?2:1; }
 function spellCost(h,id){
   const sp=SPELLS[id]; let c=SPELL_PM[sp.c]+(sp.custoExtra||0);
   if(powArgs(h,'foco_magia').includes(id)) c--;
@@ -3566,6 +3695,8 @@ function castSpell(id,extra=0,opt={}){
   }
   const totemSp = hasPow(h,'totem_espiritual') && powArgs(h,'totem_espiritual').some(t=>TOTENS[t]&&TOTENS[t][1]===id);
   if(h.buffs.some(b=>b.id==='furia'||b.id==='furia_divina') && !totemSp){ log('Em fúria você não pode lançar magias.'); UI.render(); return; }
+  if(h.buffs.some(b=>b.id==='transformacao'||b.id==='potencia')){ log('Transformado assim, você não consegue lançar magias.'); UI.render(); return; }
+  if(id==='servo_morto_vivo' && !(G.corpses||[]).some(c=>dist(c,h)<=1)){ log('Não há um cadáver humanoide ao seu lado.'); UI.render(); return; }
   if(h.buffs.some(b=>b.id==='forma_selvagem') && !hasPow(h,'magia_natural')){ log('Na forma selvagem você não lança magias (exige Magia Natural).'); UI.render(); return; }
   let asMove = !opt.scroll && h.tg.prece && hasPow(h,'prece_combate') && sp.alvo==='self' && sp.t!=='arcana';
   let livre = !!sp.livre || acel;
@@ -3715,6 +3846,21 @@ function applySpell(id,extra,t,area,cdBonus=0){
     case 'purificacao': { const L=['envenenado','abalado','apavorado','fraco','debilitado','enjoado','paralisado','fatigado','exausto','ofuscado','lento','atordoado']; if(k){ L.forEach(c=>delete h.cond[c]); log('Todas as condições são removidas.','good'); } else { const c=L.find(c=>h.cond[c]); if(c){ delete h.cond[c]; log(`Condição removida: ${c}.`,'good'); } else log('Nenhuma condição a remover.'); } break; }
     case 'raio_solar': spellDamage(all,plus('4d8'),'luz','refl',cd,id,{mortoBonus:1,onFail:m=>{ m.cond.ofuscado=1; }}); break;
     case 'soco_arsenal': spellDamage([t],'4d6+'+Math.max(0,S.A.for),'imp','fort',cd,id); break;
+    case 'erupcao_glacial': spellDamage(all,plus('4d6'),'frio',null,cd,id); all.filter(m=>m.pv>0).forEach(m=>{ if(!monSave(m,'refl',cd)){ log(`Estacas de gelo perfuram ${MONSTERS[m.k].n}: ${dmgMon(m,R(plus('4d6')),'corte',true)}.`,'hit'); if(m.pv>0) m.cond.caido=1; } }); break;
+    case 'ferver_sangue': spellDamage([t],'4d8','fogo','fort',cd,id,{onFail:m=>setCond(m,'enjoado',1,'enjoado')}); if(t.pv>0) t.fervendo={cd,ok:0}; break;
+    case 'lanca_ignea': spellDamage([t],plus('4d6'),'fogo','refl',cd,id,{onFail:m=>{ m.cond.chamas=1; }}); if(t.pv>0) log(`O magma perfura: ${dmgMon(t,R(plus('4d6')),'perf',true)}.`,'hit'); break;
+    case 'tentaculos': mons.forEach(m=>{ const r=d(20)+S.sk.mist; if(r>=monManobra(m)){ m.cond.agarrado=1; log(`Tentáculos agarram ${MONSTERS[m.k].n}: ${dmgMon(m,R('4d6'),'trevas',true)} de trevas.`,'hit'); } else log(`${MONSTERS[m.k].n} escapa dos tentáculos.`); }); break;
+    case 'transformacao_guerra': addBuff({id:'transformacao',n:'Transformação de Guerra',mods:{def:6,atkM:6,dmgM:6},dur:'cena'}); h.pvTemp=Math.max(h.pvTemp||0,30); log('Seu corpo cresce em músculos e aço: +6 em Defesa, ataque e dano corpo a corpo e 30 PV temporários.','good'); break;
+    case 'enxame_ichabod': G.enxame={x:t.x,y:t.y,r:5,d:'4d12'}; log('Um enxame rubro da Tormenta envolve o alvo!','good'); break;
+    case 'coluna_chamas': spellDamage(all,'6d6','fogo','refl',cd,id); spellDamage(all.filter(m=>m.pv>0),'6d6','luz','refl',cd,id); break;
+    case 'heroismo': { h.pvTemp=Math.max(h.pvTemp||0,40); delete h.cond.abalado; delete h.cond.apavorado; addBuff({id:'heroismo',n:'Heroísmo',mods:{},dur:'cena'}); const alvo=G.mons.filter(m=>m.pv>0&&m.aware).sort((a,b)=>MONSTERS[b.k].nd-MONSTERS[a.k].nd)[0]; if(alvo){ alvo.heroismo=1; log(`Heroísmo: 40 PV temporários e +4 contra ${MONSTERS[alvo.k].n}.`,'good'); } else log('Heroísmo: 40 PV temporários.','good'); break; }
+    case 'sopro_salvacao': { healHero(R('2d8')+4,'Sopro da Salvação',{luz:1,magica:1,dados:2}); const c=['abalado','atordoado','apavorado','cego','confuso','enjoado','exausto','fatigado','lento'].find(c=>h.cond[c]); if(c){ delete h.cond[c]; log(`${c} removido.`,'good'); } break; }
+    case 'potencia_divina': addBuff({id:'potencia',n:'Potência Divina',attr:{for:4},mods:{rd:10},dur:'cena'}); log('Você cresce com o poder do seu deus: Força +4 e RD 10.','good'); break;
+    case 'poeira_podridao': spellDamage(all,'2d8+8','trevas','fort',cd,id); G.poeira={uids:all.map(m=>m.uid),n:2,cd}; break;
+    case 'protecao_magia': addBuff({id:'protecao_magia',n:'Proteção Contra Magia',mods:{},dur:'cena'}); break;
+    case 'pele_pedra': addBuff({id:'pele_pedra',n:'Pele de Pedra',mods:{rd:5},dur:'cena'}); break;
+    case 'imobilizar': if(monImmuneCond(t,'paralisado')){ log(`${MONSTERS[t.k].n} é imune.`); break; } if(!monSave(t,'vont',cd)) setCond(t,'paralisado',d(4),'paralisado'); else setCond(t,'lento','cena','lento'); break;
+    case 'servo_morto_vivo': { const c=(G.corpses||[]).find(c=>dist(c,h)<=1); G.corpses.splice(G.corpses.indexOf(c),1); h.parceiros.push({tipo:'combatente',nome:'Esqueleto ('+c.n.toLowerCase()+')',nivel:'iniciante',diario:1}); refreshPartnerPV(h); log('O cadáver se ergue como um esqueleto às suas ordens.','good'); break; }
     case 'fisico_divino': { const a=S.A.for>=S.A.des?'for':'des'; addBuff({id,n:'Físico Divino',attr:{[a]:2},mods:{},dur:'cena'}); log(`+2 em ${ATTR_N[a]}.`,'good'); break; }
   }
 }
@@ -3724,19 +3870,21 @@ function abilityList(h){
   const L=[], S=calc(h), R0=RACE(h);
   const add=(id,n,acao,pm,desc,fn,cond=true)=>{ if(cond) L.push({id,n,acao,pm,desc,fn}); };
   const inCombat=G.mode==='combat';
-  const furiaC = h.nivel>=6?3:2;
+  const furiaC = h.nivel>=6?3:2; // livro: +3 no 6º, +4 só no 11º
   add('furia','Fúria','livre',furiaC,`+${furiaC} em ataques e dano corpo a corpo até o fim da cena.`,()=>{ addBuff({id:'furia',n:'Fúria',mods:{atkM:furiaC,dmgM:furiaC},dur:'cena'}); if(hasPow(h,'alma_bronze')){ const v=h.nivel+Math.max(0,S.A.for); h.pvTemp=Math.max(h.pvTemp||0,v); log(`Alma de Bronze: ${v} PV temporários.`,'good'); } },hasFeat(h,'furia')&&!h.buffs.some(b=>b.id==='furia'));
-  const balC=h.nivel>=5?2:1;
+  const balC=Math.min(nivelTier(h,1,4),Math.max(1,h.pm));
   add('baluarte','Baluarte','livre',balC,`+${balC*2} na Defesa e resistências até seu próximo turno.`,()=>addBuff({id:'baluarte',n:'Baluarte',v:balC*2,mods:{def:balC*2},r:1}),hasFeat(h,'baluarte'));
-  add('duelo','Duelo','livre',2,'+2 em ataque e dano contra um oponente (cena).',null,hasFeat(h,'duelo'));
-  add('marca','Marca da Presa','movimento',h.nivel>=5?2:1,`+${h.nivel>=5?'1d8':'1d4'} de dano contra um alvo (cena).`,null,hasFeat(h,'marca_presa'));
-  const insp=h.nivel>=5?4:2;
+  const dueloV=2+Math.floor((h.nivel-2)/5);
+  add('duelo','Duelo','livre',dueloV,`+${dueloV} em ataque e dano contra um oponente (cena).`,null,hasFeat(h,'duelo'));
+  const mT=nivelTier(h,1,4), mD=['1d4','1d8','1d12'][Math.min(2,mT-1)];
+  add('marca','Marca da Presa','movimento',mT,`+${mD} de dano contra um alvo (cena).`,null,hasFeat(h,'marca_presa'));
+  const insp=2*nivelTier(h,1,4);
   add('inspiracao','Inspiração','padrao',insp,`+${insp/2} em perícias (inclui ataques) até o fim da cena.`,()=>{ const v=insp/2; addBuff({id:'inspiracao',n:'Inspiração',v,mods:{sk:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,v]))},dur:'cena'}); },hasFeat(h,'inspiracao'));
-  const cm=h.nivel>=6?2:1, cmc=Math.max(1,cm-(hasPow(h,'virtude_paladinesca_caridade')?1:0)), cmd=hasPow(h,'virtude_paladinesca_compaixao')?'d6':'d8', cmn=cmd==='d6'?2*cm:cm;
+  const cm=nivelTier(h,2,4), cmc=Math.max(1,cm-(hasPow(h,'virtude_paladinesca_caridade')?1:0)), cmd=hasPow(h,'virtude_paladinesca_compaixao')?'d6':'d8', cmn=cmd==='d6'?2*cm:cm;
   add('cura_maos','Cura pelas Mãos','movimento',cmc,`Cura ${cmn}${cmd}+${cm} PV (luz).`,()=>healHero(R(cmn+cmd)+cm,'Cura pelas Mãos',{luz:1,magica:1,dados:cmn}),hasFeat(h,'cura_maos'));
   add('aura','Aura Sagrada','livre',1,'Soma Carisma nas resistências até o fim da cena.',()=>addBuff({id:'aura_sagrada',n:'Aura Sagrada',mods:{},dur:'cena'}),hasFeat(h,'aura_sagrada')&&!h.buffs.some(b=>b.id==='aura_sagrada'));
   add('egide','Égide Sagrada','movimento',2,'Soma Carisma na Defesa até o fim da cena.',()=>addBuff({id:'egide',n:'Égide Sagrada',mods:{},dur:'cena'}),hasFeat(h,'egide_sagrada'));
-  const pa=h.nivel>=6?2:1;
+  const pa=nivelTier(h,2,4);
   add('palavras','Palavras Afiadas','padrao',pa,`Diplomacia/Intimidação contra Vontade: ${pa*2}d6 psíquico (metade se perder).`,null,hasFeat(h,'palavras_afiadas'));
   add('riqueza','Riqueza','livre',0,'Uma vez por andar: recebe dinheiro da família.',()=>{ G.riquezaUsada=true; const v=(d(20)+S.A.car+h.nivel)*10; h.ouro+=v; log(`Um mensageiro encontra você com T$ ${v}.`,'good'); },hasFeat(h,'riqueza')&&!G.riquezaUsada&&!inCombat);
   add('brado','Brado Assustador','movimento',1,'Inimigos próximos ficam vulneráveis (cena).',()=>{ G.mons.filter(m=>m.pv>0&&dist(m,h)<=6&&seeMon(m)).forEach(m=>setCond(m,'vulneravel','cena','vulnerável')); },hasPow(h,'brado'));
@@ -3782,6 +3930,7 @@ function abilityList(h){
   add('aura_paz','Aura de Paz','livre',2,'Inimigos fazem Vontade antes de agir contra você (cena).',()=>addBuff({id:'aura_paz',n:'Aura de Paz',mods:{},dur:'cena'}),hasPC(h,'aura_paz'));
   add('liberdade','Liberdade Divina','livre',2,'Livra-se de enredar e efeitos de movimento.',()=>{ delete h.cond.enredado; delete h.cond.lento; log('Você se liberta.','good'); },hasPC(h,'liberdade_divina'));
   // ---- poderes v3
+  add('fraqueza','Encontrar Fraqueza','movimento',2,'Analisa um inimigo: ignora a RD dele e, se usar armadura ou for construto, +2 nos ataques contra ele (cena).',null,hasFeat(h,'encontrar_fraqueza')&&inCombat);
   const tb=tormentaBonus(h), intL=Math.max(1,Math.min(S.A.int,h.pm));
   add('mira','Mirar (Mira Apurada)','movimento',0,'+2 no ataque e na margem de ameaça à distância até o fim do turno.',()=>addBuff({id:'mira',n:'Mirando',mods:{},dur:'turno'}),hasPow(h,'mira_apurada')&&inCombat);
   add('tornado','Tornado de Dor','padrao',2,'Um ataque contra cada inimigo adjacente; +2 no dano por acerto.',null,hasPow(h,'tornado_de_dor')&&inCombat);
@@ -3844,8 +3993,8 @@ function useAbility(ab){
   const tgt=(list,fn)=>UI.chooseTarget(list,m=>{ spend(); fn(m); if(G.mode==='explore'&&m.pv>0){ m.aware=true; startCombat([m]); } else afterAction(); });
   const vis=rangedTargets();
   switch(ab.id){
-    case 'duelo': return tgt(vis.filter(m=>dist(m,h)<=6),m=>{ h.duelo=m.uid; h.dueloV=2; log(`Você desafia ${MONSTERS[m.k].n} para um duelo.`); });
-    case 'marca': return tgt(vis.filter(m=>dist(m,h)<=6),m=>{ m.marca=h.nivel>=5?'1d8':'1d4'; log(`${MONSTERS[m.k].n} está marcado.`); });
+    case 'duelo': return tgt(vis.filter(m=>dist(m,h)<=6),m=>{ h.duelo=m.uid; h.dueloV=2+Math.floor((h.nivel-2)/5); log(`Você desafia ${MONSTERS[m.k].n} para um duelo.`); });
+    case 'marca': return tgt(vis.filter(m=>dist(m,h)<=6),m=>{ m.marca=['1d4','1d8','1d12'][Math.min(2,nivelTier(h,1,4)-1)]; log(`${MONSTERS[m.k].n} está marcado.`); });
     case 'julgamento': return tgt(vis.filter(m=>dist(m,h)<=6),m=>{ m.julgamento=1; log(`${MONSTERS[m.k].n} está sob julgamento.`); });
     case 'assassinar': return tgt(vis.filter(m=>dist(m,h)<=6),m=>{ addBuff({id:'assassinar',n:'Assassinar',alvo:m.uid,mods:{},r:2}); log(`Você estuda ${MONSTERS[m.k].n}.`); });
     case 'palavras': return tgt(vis.filter(m=>dist(m,h)<=(hasPow(h,'voz_poderosa')?20:6)),m=>{ const M0=MONSTERS[m.k]; if(M0.mind||M0.tipo==='animal'){ log(`${M0.n} não entende palavras.`); return; } const sk=S.sk.inti>=S.sk.dipl?'inti':'dipl'; const r=d(20)+S.sk[sk]; const n=ab.pm>=2?4:2; let v=R(n+'d6'); if(monSave(m,'vont',r)) v=Math.floor(v/2); log(`Suas palavras ferem ${M0.n}: ${dmgMon(m,v,'psiquico',true)} psíquico.`,'hit'); });
@@ -3865,6 +4014,7 @@ function useAbility(ab){
       else if(neg){ const vivos=G.mons.filter(m=>m.pv>0&&seeMon(m)&&dist(m,h)<=alc&&!['morto','construto'].includes(MONSTERS[m.k].tipo)); if(vivos.length&&G.mode==='combat') spellDamage(vivos,'2d6','trevas','vont',S.cd,'canalizar'); else if(RACE(h).morto) healHero(R('2d6'),'Energia negativa'); }
       else healHero(R('2d6'),'Canalizar Energia',{luz:1,magica:1,dados:2});
       return afterAction(); }
+    case 'fraqueza': return tgt(vis.filter(m=>dist(m,h)<=6),m=>{ m.fraqueza=1; log(`Você encontra a fraqueza de ${MONSTERS[m.k].n}.`,'good'); });
     case 'tornado': { spend(); const adj=G.mons.filter(o=>o.pv>0&&dist(o,h)<=1&&seeMon(o)); const r=d(20); const w=weaponOf(h); const ai=attackInfo(h,S,w,false); const hits=adj.filter(o=>r===20||(r!==1&&r+ai.atk>=MONSTERS[o.k].def-monDefPen(o,true))).length; adj.forEach(o=>heroAttack(o,{extra:1,fixedRoll:r,dmg:2*hits})); return afterAction(); }
     case 'catalisador': return UI.list('Catalisador Instável',['fogo_alq','acido','balsamo'].map(b=>({t:CONSUMABLES[b].n,f:()=>{ spend(); addInv({id:newId(),k:'cons',b,q:1,instavel:1},true); log(`Você mistura ${CONSUMABLES[b].n.toLowerCase()} na hora.`,'good'); afterAction(); }})));
     case 'empatia': return tgt(vis.filter(m=>MONSTERS[m.k].tipo==='animal'&&dist(m,h)<=6),m=>{ const M0=MONSTERS[m.k]; if(test(h,'ades',20+Math.ceil(M0.nd*2),'Empatia Selvagem',{untrainedOk:1}).ok){ log(`${M0.n} se acalma e vai embora.`,'good'); m.pv=0; G.mons.splice(G.mons.indexOf(m),1); gainXP(M0.nd<=h.nivel-5?0:XP_ND(M0.nd)); } });
@@ -3894,7 +4044,7 @@ function useAbility(ab){
 function featureAt(x,y){ return G.feats[x+','+y]; }
 function save(){ try{ localStorage.setItem('msf_save',JSON.stringify(serialize())); }catch(e){} }
 function saveCheckpoint(){ try{ localStorage.setItem('msf_ckpt',JSON.stringify(serialize())); }catch(e){} }
-function serialize(){ const {h,floor,map,rooms,mons,items,traps,feats,seen,log:lg,torch,luzSpell,stats,won,wonShown,htraps,corpses,bravataAudaz}=G; return {h,floor,map,rooms,mons:mons.filter(m=>m.pv>0),items,traps,feats,seen,log:lg.slice(-60),torch,luzSpell,stats,won,wonShown,htraps,corpses,bravataAudaz,v:2}; }
+function serialize(){ const {h,floor,map,rooms,mons,items,traps,feats,seen,log:lg,torch,luzSpell,stats,won,wonShown,htraps,corpses,bravataAudaz,vk,sentRevive}=G; return {vk,sentRevive,h,floor,map,rooms,mons:mons.filter(m=>m.pv>0),items,traps,feats,seen,log:lg.slice(-60),torch,luzSpell,stats,won,wonShown,htraps,corpses,bravataAudaz,v:2}; }
 function hasSave(key){ try{ const s=JSON.parse(localStorage.getItem(key)); return !!(s&&s.v===2); }catch(e){ return false; } }
 function loadFrom(key){
   try{ const s=JSON.parse(localStorage.getItem(key)); if(!s||!s.h||s.v!==2) return false;
@@ -4095,6 +4245,142 @@ function strangerBonus(h,sk){ let b=0; const S=calc(h);
   if(['enga','inti'].includes(sk)&&hasPow(h,'envolto_em_misterio')) b+=5;
   return b; }
 
+// ===== v4: comportamento dos chefes e regras novas =====
+const nivelTier = (h,start,step) => h.nivel<start ? 0 : 1+Math.floor((h.nivel-start)/step);
+const vivos = ks => G.mons.filter(o=>o.pv>0 && ks.includes(o.k));
+
+// Protetores: um filho (Grogma) ou um esqueleto (Morvana) se joga na frente do golpe, uma vez por rodada
+function protetorRedirect(m){
+  const M0=MONSTERS[m.k]; if(!M0.protetores || !G.cmb) return m;
+  if(m.protRound===G.cmb.round) return m;
+  const p=G.mons.find(o=>o.pv>0 && M0.protetores.includes(o.k) && dist(o,m)<=M0.protAlc && msz(o)===1 && msz(m)===1);
+  if(!p) return m;
+  m.protRound=G.cmb.round;
+  const [x,y]=[m.x,m.y]; m.x=p.x; m.y=p.y; p.x=x; p.y=y;
+  if(m.k==='grogma') log(`“MAMÃE SALVA!” Grogma puxa ${MONSTERS[p.k].n} para a frente — ele leva o golpe no lugar dela.`,'bad');
+  else log(`Um esqueleto servo se joga entre você e ${M0.n.split(',')[0]}.`,'bad');
+  return p;
+}
+
+const BOSS_AI = {
+  grogma(m){
+    const h=G.h, filhos=vivos(['zibo','zabo','zubo','zebo']);
+    if(filhos.length>=2 && Math.random()<.5){
+      const chamado=pick(filhos), quem=pick(filhos.filter(f=>f!==chamado));
+      log(`Grogma berra: “${MONSTERS[chamado.k].n.toUpperCase()}, PEGA ELE!” — e quem obedece é ${MONSTERS[quem.k].n}.`,'bad');
+      if(dist(quem,h)<=1 && !G.dead) monAttack(quem,MONSTERS[quem.k].atk[0],false);
+      else if(MONSTERS[quem.k].dist && losMon(quem) && !G.dead) monAttack(quem,MONSTERS[quem.k].dist,true);
+    } else if(!filhos.length && !m.furiaMae){ m.furiaMae=1; log('Grogma vê todos os filhos caídos e entra em fúria de mãe! (+2 em ataque e dano)','bad'); m.urro=1; }
+    return false;
+  },
+  necro(m){
+    const h=G.h, M0=MONSTERS[m.k], servos=vivos(['servo_ossos']);
+    m.cdLevantar=(m.cdLevantar||0)-1; m.cdExplodir=(m.cdExplodir||0)-1;
+    // Explosão de ossos: detona um servo colado em você
+    const colado=servos.find(s=>dist(s,h)<=1);
+    if(colado && m.cdExplodir<=0 && losMon(m) && servos.length>=1){
+      m.cdExplodir=3; colado.pv=0; G.mons.splice(G.mons.indexOf(colado),1);
+      log('Morvana fecha o punho: o esqueleto ao seu lado explode em lascas de osso!','bad'); if(UI.blast) UI.blast(m,h);
+      let v=R('2d6+2'); if(heroSave('refl',17,'Ossos explosivos',{magia:1,area:1})) v=hasFeat(h,'evasao')&&!heavy(h)?0:Math.floor(v/2);
+      if(v) log(`Lascas de osso: ${dmgHero(v,'perf',3,{src:'Morvana',magic:true})} de dano.`,'hurt');
+      return true;
+    }
+    // Levantar mortos: até 2 servos de pé
+    if(servos.length<2 && m.cdLevantar<=0){
+      m.cdLevantar=3; let feitos=0;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2]]){
+        if(servos.length+feitos>=2) break;
+        const nx=m.x+dx, ny=m.y+dy; if(!isWalk(nx,ny)||monAt(nx,ny)||(nx===h.x&&ny===h.y)) continue;
+        const s=mkMon('servo_ossos',nx,ny,false); s.aware=true; G.mons.push(s); joinCombat(s); feitos++;
+      }
+      if(feitos){ log(`Morvana ergue as mãos e ${feitos===1?'um esqueleto se levanta':'dois esqueletos se levantam'} do chão de ossos!`,'bad'); computeFOV(); return true; }
+    }
+    // Mantém distância: recua se você estiver colado e depois lança o raio
+    if(dist(m,h)<=1){
+      let best=null, bd=dist(m,h);
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const nx=m.x+dx, ny=m.y+dy; if(fits(m,nx,ny)){ const dd=dist({x:nx,y:ny},h); if(dd>bd){bd=dd;best=[nx,ny];} } }
+      if(best){ m.x=best[0]; m.y=best[1]; log('Morvana recua para trás dos seus mortos.'); reflexAttack(m); if(m.pv<=0) return true; }
+    }
+    if(losMon(m) && dist(m,h)<=M0.dist.alc && !G.dead){ monAttack(m,M0.dist,true); return true; }
+    return false;
+  },
+  varkhul(m){
+    const h=G.h, M0=MONSTERS[m.k];
+    if(m.pele>0){ m.pele--; if(!m.pele) log('A pele de pedra de Varkhul se desfaz em poeira.','good'); }
+    if(!m.rendicao && m.pv<=m.pvMax*.25){
+      m.rendicao=1; log('Varkhul apoia a clava no chão. “Basta. Você venceu o direito de passar.”','epic');
+      setTimeout(()=>UI.list('Varkhul propõe uma trégua',[
+        {t:'Aceitar a trégua',s:'Ele abre o caminho e entrega o tesouro das runas. O jogo termina com um final pacífico.',f:()=>{ varkhulTregua(m); }},
+        {t:'Recusar e lutar até o fim',s:'Ele luta até cair.',f:()=>{ log('“Que assim seja.” Varkhul ergue a clava mais uma vez.','bad'); UI.render(); }}
+      ],'<p>O gigante respira com dificuldade. “Séculos guardando estas runas… e um único herói me alcança. Aceite a trégua e leve o conhecimento. Ou termine o que começou.”</p>'),50);
+      return true;
+    }
+    if(!m.peleFeita && !(G.vk||{}).semPele && m.pv<=m.pvMax*.5){ m.peleFeita=1; m.pele=3; log('Varkhul toca uma runa do peito: sua pele vira pedra! (redução de dano 10 por 3 rodadas)','bad'); return true; }
+    if(!m.pisao && G.cmb && G.cmb.round>=2 && dist(m,h)<=1){
+      m.pisao=1; log('Varkhul ergue o pé e PISA no chão! O salão inteiro treme.','bad'); if(UI.blast) UI.blast(m,h);
+      let v=R('4d6'); if(heroSave('refl',26,'Pisão')) v=Math.floor(v/2); else h.cond.caido=1;
+      log(`O pisão causa ${dmgHero(v,'imp',4,{src:'Varkhul'})} de dano.`,'hurt'); return true;
+    }
+    const alvos=h.parceiros.filter(p=>!p.fora);
+    if(alvos.length && Math.random()<.25 && dist(m,h)<=4){
+      const p=pick(alvos); p.fora=1; log(`Varkhul ignora você e acerta ${p.nome} em cheio! ${p.nome} fica fora da luta (vivo, mas sem ajudar até o fim do combate).`,'bad'); return true;
+    }
+    if(dist(m,h)>(M0.alcance||1) && losMon(m) && dist(m,h)<=M0.dist.alc && Math.random()<M0.dist.chance && !G.dead){ log('Varkhul arranca um bloco da parede e o arremessa.'); monAttack(m,M0.dist,true); return true; }
+    return false;
+  }
+};
+
+function varkhulTregua(m){
+  m.pv=0; G.mons.splice(G.mons.indexOf(m),1);
+  G.won=true; G.vk=G.vk||{}; G.vk.paz=1;
+  G.items.push({x:G.h.x,y:G.h.y,item:{id:newId(),k:'ouro',q:6000}}); G.items.push({x:G.h.x,y:G.h.y,item:randomLoot(G.floor+3)});
+  gainXP(XP_ND(10));
+  log('Varkhul se levanta, abre caminho e deixa aos seus pés o tesouro das runas.','epic');
+  if(G.mode==='combat' && !aliveInCombat().length) endCombat();
+  UI.render(); if(!G.wonShown){ G.wonShown=true; UI.victory(); }
+}
+
+// Sentinelas gêmeas: se uma cai e a outra está de pé, a caída se reergue com metade dos PV no fim da rodada seguinte
+function sentinelaCai(m){
+  const M0=MONSTERS[m.k];
+  const gemea=G.mons.find(o=>o.k===M0.gemea && o.pv>0);
+  if(gemea){
+    G.sentRevive={k:m.k,x:m.x,y:m.y,round:(G.cmb?G.cmb.round:0)+2};
+    log(`${M0.n.split(',')[0]} desaba em pedaços… mas ${MONSTERS[gemea.k].n.split(',')[0]} brilha e os pedaços começam a se juntar!`,'bad');
+    return true; // ainda não conta como vitória
+  }
+  G.sentRevive=null;
+  log('As duas sentinelas caem juntas. O brilho se apaga de vez, e o portal das profundezas se abre.','epic');
+  gainXP(XP_ND(MONSTERS.lua.nd)); // a gêmea derrubada antes
+  return false;
+}
+function sentinelaRevive(){
+  const s=G.sentRevive; if(!s || !G.cmb || G.cmb.round<s.round) return;
+  const M0=MONSTERS[s.k]; const gemea=G.mons.find(o=>o.k===M0.gemea && o.pv>0);
+  G.sentRevive=null; if(!gemea) return;
+  const n=mkMon(s.k,s.x,s.y,false); n.pv=Math.ceil(n.pvMax/2); n.aware=true;
+  const old=G.mons.find(o=>o.k===s.k && o.pv<=0); if(old) G.mons.splice(G.mons.indexOf(old),1);
+  G.mons.push(n); joinCombat(n);
+  log(`${M0.n.split(',')[0]} se reergue com metade dos PV! Derrube as duas quase juntas.`,'bad');
+}
+
+// Diálogo com Varkhul antes da luta
+function varkhulDialogo(list){
+  const h=G.h; G.vk=G.vk||{}; G.vk.falou=1;
+  const vk=list.find(m=>m.k==='varkhul');
+  const T=(sk,cd,lbl,ok)=>{ const tr=!SKILLS[sk].t||h.pericias.includes(sk);
+    return {t:`${lbl} (${SKILLS[sk].n} CD ${cd})`,s:tr?'':'Exige treino.',dis:!tr,f:()=>{ const r=test(h,sk,cd,lbl,{untrainedOk:!SKILLS[sk].t?1:0,npc:1}); if(r.untrained) return varkhulDialogo(list);
+      if(r.ok) ok(); else log('“Palavras bonitas. Mas não bastam.”','bad'); startCombat(list); }}; };
+  UI.list('Varkhul, o Guardião das Runas',[
+    T('conh',25,'Lembrar das lendas sobre o joelho ferido do gigante',()=>{ G.vk.fraqueza=1; log('Você sabe onde mirar: o joelho direito, ferido há séculos. (+2 na margem de ameaça contra ele)','good'); }),
+    T('dipl',25,'Saudá-lo como um igual e pedir um duelo honrado',()=>{ G.vk.primeiro=1; log('“Gosto de você. O primeiro golpe é seu.”','good'); }),
+    T('enga',25,'Fingir que há outros heróis chegando por trás dele',()=>{ vk.cond.desprevenido=1; vk.distraido=1; log('Varkhul olha por cima do ombro — tarde demais. (Ele começa desprevenido.)','good'); }),
+    T('inti',25,'Encará-lo sem medo e prometer derrubá-lo',()=>{ vk.cond.abalado='cena'; log('O gigante hesita por um instante. (Varkhul fica abalado.)','good'); }),
+    T('mist',25,'Ler as runas do salão e apagar a runa da pedra',()=>{ G.vk.semPele=1; log('Você risca a runa certa: Varkhul não poderá endurecer a pele.','good'); }),
+    {t:'Atacar sem conversa',f:()=>startCombat(list)}
+  ],`<p>${esc(BOSS_ROOM.varkhul)}</p><p>“Há séculos guardo o que restou de Leverick. Não odeio você, pequeno. Mas ninguém passa. Diga o que tem a dizer — e então lute.”</p><p class="note">Escolha uma abordagem. O sucesso dá uma vantagem no combate; a falha, nenhuma.</p>`);
+}
+
 // ===================== SOM (Web Audio, tudo sintetizado: sem arquivos) =====================
 const Sound = {
   ctx:null, master:null, sfxG:null, musG:null, last:{},
@@ -4278,8 +4564,17 @@ const UI = {
       [{t:'Recomeçar o andar',pri:1,f:()=>{ if(loadFrom('msf_ckpt')){ log('Você desperta no início do andar, como num sonho ruim...','epic'); show('game'); UI.render(); } else Create.start(); }},{t:'Novo herói',f:()=>Create.start()}]);
   },
   victory(){
-    const h=G.h, st=G.stats||{};
-    UI.modal('Vitória!',`<p><b>Cinzarel, o dragão filhote, está morto.</b> ${esc(h.nome)} venceu as Catacumbas de Leverick — por enquanto.</p><p>Em algum lugar, um hynne ri e já planeja o próximo setor. Os andares seguintes continuam gerados para quem quiser seguir descendo.</p><p class="note">Nível ${h.nivel} · inimigos derrotados: ${st.kills||0} · críticos: ${st.criticos||0} · magias: ${st.magias||0} · descansos: ${st.descansos||0}</p>`,[{t:'Continuar explorando',pri:1}]);
+    const h=G.h, st=G.stats||{}, paz=G.vk&&G.vk.paz;
+    const abertura = paz
+      ? `<p><b>Varkhul baixou a clava.</b> O gigante abriu caminho, e ${esc(h.nome)} saiu das Catacumbas de Leverick com o tesouro das runas — e com o respeito do último guardião.</p>`
+      : `<p><b>Varkhul, o Guardião das Runas, caiu.</b> O eco da queda ainda corre pelos corredores quando ${esc(h.nome)} sobe a última escada das Catacumbas de Leverick.</p>`;
+    UI.modal('Vitória!',`<div style="text-align:center;font-size:1.6em;letter-spacing:.15em;color:var(--gold,#f0c14b);margin:.2em 0 .5em">✦ FIM DO PRIMEIRO CAPÍTULO ✦</div>
+${abertura}
+<p>Mas entre as pedras do salão havia algo que não devia estar ali: um livro de capa negra, preso por correntes, com um selo vermelho que pulsa como um coração. Na última página que Varkhul escreveu, uma frase só:</p>
+<p style="font-style:italic;text-align:center">“As catacumbas eram a tampa. O que dorme embaixo delas está acordando.”</p>
+<p>Lá longe, no fundo do salão, uma escada que nenhum mapa mostrava começa a brilhar.</p>
+<div style="text-align:center;font-size:1.25em;letter-spacing:.3em;margin:.8em 0 .3em">CONTINUA…</div>
+<p class="note">Nível ${h.nivel} · inimigos derrotados: ${st.kills||0} · críticos: ${st.criticos||0} · magias: ${st.magias||0} · descansos: ${st.descansos||0}</p>`,[{t:'Continuar explorando',pri:1}]);
   },
   lockedDoor(x,y){
     UI.list('Porta trancada',[
@@ -4514,13 +4809,13 @@ const Cmd={
     tg('boost','Gastar PM em testes de perícia','Usa automaticamente Especialista, Engenhosidade, Audácia, Orgulho ou Eclético quando faltar pouco.',hasFeat(h,'especialista')||hasFeat(h,'engenhosidade')||RACE(h).engenho||hasFeat(h,'audacia')||hasFeat(h,'orgulho')||hasFeat(h,'ecletico')||hasPow(h,'forca_indomavel'));
     tg('atkPoderoso','Ataque Poderoso','–2 no ataque corpo a corpo, +5 no dano.',hasPow(h,'ataque_poderoso'));
     tg('defensivo','Combate Defensivo','–2 nos ataques, +5 na Defesa até seu próximo turno.',hasPow(h,'combate_defensivo'));
-    tg('atkEsp','Ataque Especial (automático)',`Gasta ${h.nivel>=5?2:1} PM por ataque: +${h.nivel>=5?8:4} no ${h.tg.atkEspModo==='dano'?'dano':h.tg.atkEspModo==='metade'?'ataque e dano (metade cada)':'ataque'}.`,hasFeat(h,'ataque_especial'));
+    tg('atkEsp','Ataque Especial (automático)',`Gasta até ${nivelTier(h,1,4)} PM por ataque: +${4*nivelTier(h,1,4)} no ${h.tg.atkEspModo==='dano'?'dano':h.tg.atkEspModo==='metade'?'ataque e dano (metade cada)':'ataque'}.`,hasFeat(h,'ataque_especial'));
     if(hasFeat(h,'ataque_especial')) toggles.push({t:`   ↳ bônus: ${h.tg.atkEspModo==='dano'?'dano':h.tg.atkEspModo==='metade'?'dividido':'ataque'} (tocar para trocar)`,keep:1,f:()=>{ const o=['ataque','dano','metade']; h.tg.atkEspModo=o[(o.indexOf(h.tg.atkEspModo||'ataque')+1)%3]; Cmd.abl(); }});
     tg('romper','Romper Resistências (automático)','+1 PM no Ataque Especial: ignora 10 de RD.',hasPow(h,'romper'));
     tgOn('ataqueExtra','Ataque Extra (automático)','2 PM: um ataque adicional por rodada.',hasFeat(h,'ataque_extra'));
     tg('raspao','Golpe de Raspão (automático)','2 PM ao errar: metade do dano.',hasPow(h,'golpe_raspao'));
     tg('golpePoderoso','Golpe Poderoso (automático)','1 PM ao acertar corpo a corpo: um dado extra.',hasPow(h,'golpe_poderoso'));
-    tg('golpeDivino','Golpe Divino (automático)',`${h.nivel>=5?'3':'2'} PM por ataque corpo a corpo: +Car no ataque e +${h.nivel>=5?'2d8':'1d8'} de dano.`,hasFeat(h,'golpe_divino'));
+    tg('golpeDivino','Golpe Divino (automático)',`Até ${nivelTier(h,1,4)+1} PM por ataque corpo a corpo: +Car no ataque e +${nivelTier(h,1,4)}d8 de dano.`,hasFeat(h,'golpe_divino'));
     tg('golpeRelampago','Golpe Relâmpago (automático)','1 PM: ataque desarmado extra.',hasFeat(h,'golpe_relampago'));
     tg('imprudente','Golpe Imprudente','Com Golpe Relâmpago: +1 dado, –5 na Defesa.',hasPow(h,'golpe_imprudente'));
     tg('imprudenteInv','Investida Imprudente','Em investidas: –5 na Defesa e +1d12 de dano.',hasPow(h,'investida_imprudente'));
@@ -4605,12 +4900,13 @@ const Cmd={
 <p><b>PV 0:</b> você cai sangrando. A cada turno, Constituição CD 15 para estabilizar (falha: perde 1d6 PV); morre ao chegar a –metade dos PV (mínimo –10). <b>Os monstros sempre querem matar:</b> se um inimigo estiver ao seu lado enquanto você está caído, ele dá um golpe de misericórdia e você morre — a menos que tenha um parceiro para receber o golpe no seu lugar.</p><p><b>Parceiros salvam vidas:</b> cada parceiro dá PV temporários no início de cada combate e após descansar (5 se iniciante, 10 se veterano, 15 se mestre). Se um dano fosse deixar você com PV negativos, um parceiro aleatório o recebe no seu lugar e morre (seus PV não mudam). Se você estiver caído, os parceiros estancam o sangramento.</p>
 <p><b>Descanso (8h):</b> teste de Sobrevivência CD 20 para montar acampamento ou uma ração: descanso normal, recupera PV e PM iguais ao nível. Sem isso, descanso ruim (metade). Há chance de emboscada. Golens e osteons não comem nem dormem: não usam ração e sempre descansam em condição normal.</p>
 <p><b>Experiência:</b> ND × 1.000 por inimigo derrotado ou armadilha desarmada (nada por desafios de ND 5 ou mais abaixo do seu nível). Suba de nível pela Ficha, fora de combate. Nível máximo desta versão: ${MAX_LEVEL}.</p>
+<p><b>Objetivo:</b> descer os 20 andares e derrotar o guardião do último salão. Há um chefe a cada 5 andares: Grogma (5), Morvana (10), as sentinelas Sol e Lua (15) e Varkhul (20).</p>
 <p><b>Parceiros:</b> prisioneiros libertados viram parceiros (veteranos a partir do andar 6, mestres a partir do 11). Limite: 1 até o 4º nível, 2 a partir do 5º. Com o grupo cheio, você pode trocar um parceiro atual pelo novo.</p>
 <p><b>Desafios e mistérios:</b> altares, fontes, estátuas, baús, prisioneiros, murais, estantes, estranhos e restos de aventureiros têm várias soluções, cada uma com uma perícia diferente — cada herói tem seu jeito de brilhar. Cada abordagem só pode ser tentada uma vez. O primeiro sucesso em cada um dá XP.</p>
-<p><b>Carga:</b> você carrega 10 + 2×Força espaços (–1 por ponto negativo de Força). Armas e armaduras leves de duas mãos ocupam 2, armaduras pesadas 5, poções e itens alquímicos ½, 1.000 moedas 1. Acima do limite, fica sobrecarregado: –5 de penalidade de armadura e –3m de deslocamento. Nunca mais que o dobro do limite.</p>
+<p><b>Carga:</b> você carrega 10 + 2×Força espaços (–1 por ponto negativo de Força). Armas de duas mãos, escudos pesados e armaduras leves ocupam 2, armaduras pesadas 5, outras armas 1, armas leves e tochas ½, poções, itens alquímicos e pergaminhos ¼, e 1.000 moedas 1. Acima do limite, fica sobrecarregado: –5 de penalidade de armadura e –3m de deslocamento. Nunca mais que o dobro do limite.</p>
 <p><b>Tamanho:</b> criaturas Grandes ocupam 2×2 quadrados e Enormes 3×3. Tamanho muda os testes de manobra (Pequeno –2, Grande +2, Enorme +5).</p>
 <p><b>Manobras:</b> no menu Atacar → Manobra: derrubar, desarmar, empurrar, agarrar, quebrar ou fintar.</p>
-<p><b>Chefes:</b> a cada 5 andares há um chefe (andares 5, 10, 15, 20, 25; depois, sucuri, mantícora e centopeia se revezam).</p>
+<p><b>Chefes:</b> Grogma (andar 5) é protegida pelos quatro filhos; Morvana (10) levanta e explode esqueletos; Sol e Lua (15) se reerguem se a outra não cair em até duas rodadas; Varkhul (20) conversa antes de lutar e luta com a cabeça. Entre os andares 13 e 19 aparecem ameaças de elite (Cinzarel, sucuri, mantícora e centopeia), que deixam tesouros.</p>
 <p><b>Morte:</b> você pode recomeçar o andar atual com o herói como estava ao chegar.</p>
 <p><b>Teclado:</b> setas/WASD/numpad movem (Q E Z C diagonais) · espaço espera · F ataca · V investida · H poderes · M magias · I itens · G pega · T furtivo · R descansa · &gt; desce · P ficha · X visual · N som.</p>
 <p class="note"><b>Regras simplificadas de Tormenta20.</b> Números de monstros, armas, magias, poderes e armadilhas seguem Tormenta20 Jogo do Ano, adaptados para um herói solo num jogo de computador; várias regras foram simplificadas e as descrições são resumos próprios. Como o livro calcula os desafios para grupos de quatro, os encontros usam NDs menores, e os dois chefes (Gnarl e Cinzarel) têm metade dos PV — o dragão também ataca uma vez por turno e sopra fogo só uma vez.</p></div>`);
@@ -4623,7 +4919,7 @@ const Features={
   // entrada de teste: perícia, CD, rótulo, sucesso(r), falha(r)
   T(f,sk,b,lbl,ok,fail,o={}){
     const h=G.h, cd=Features.cd(b), trained=!SKILLS[sk].t||h.pericias.includes(sk);
-    return {t:`${lbl} (${SKILLS[sk].n} CD ${cd})`,s:(o.s||'')+(trained?'':' Exige treino.'),dis:(f.tent||[]).includes(sk+lbl),f:()=>{
+    return {t:`${lbl} (${SKILLS[sk].n} CD ${cd})`,s:(o.s||'')+(trained?'':' Exige treino.'),dis:(f.tent||[]).includes(sk+lbl)||!trained,f:()=>{
       const r=test(h,sk,cd,lbl,{untrainedOk:o.untrainedOk||!SKILLS[sk].t?1:0,npc:o.npc,bonus:(o.npc?strangerBonus(h,sk):0)}); if(r.untrained) return UI.render();
       f.tent=f.tent||[]; if(!o.repete) f.tent.push(sk+lbl);
       if(r.ok){ if(!f.xp){ f.xp=1; desafioXP(); } ok(r); } else if(fail) fail(r);
@@ -4939,11 +5235,12 @@ const Level={
     const gainPV=Math.max(1,C.pvN+conLike);
     const newFeats=(C.feat[nl]||[]).map(f=>FEATS[f]);
     const powers=Object.keys(POWERS).filter(p=>powerOK(h,p,nl));
-    const circ = C.cast ? (nl>=C.cast.c2?2:1) : 0;
+    const circ = C.cast ? ((C.cast.c3&&nl>=C.cast.c3)?3:nl>=C.cast.c2?2:1) : 0;
     const spells = C.cast ? spellPool(h,circ).filter(s=>!h.magias.includes(s)) : [];
     let html=`<p>${C.n} ${nl}º nível: +${gainPV} PV e +${C.pmN} PM (mais bônus).</p>`;
     if(newFeats.length) html+=newFeats.map(f=>`<p><b>${esc(f[0])}.</b> ${esc(f[1])}</p>`).join('');
     if(C.cast && nl===C.cast.c2) html+=`<p><b>Magias de 2º círculo</b> liberadas.</p>`;
+    if(C.cast && nl===C.cast.c3) html+=`<p><b>Magias de 3º círculo</b> liberadas.</p>`;
     if(nl===5) html+=`<p class="note">A partir do 5º nível você pode ter até 2 parceiros.</p>`;
     html+=powerPickerHTML(powers,st,h,nl,'Escolha um poder');
     const need = spellsAtLevel(C,nl) + (['conhecimento_magico','aumentar_repertorio'].includes(st.power)?2:0);
@@ -4959,7 +5256,8 @@ const Level={
     h.nivel++; h.lvlPending=false;
     applyPower(h,st.power,st.arg,h.nivel);
     h.magias.push(...st.spells);
-    if(h.classe==='inventor' && (h.nivel===2||h.nivel===5) && h.eq.arma){ const m=h.eq.arma.mel; const opt=['certeira','cruel','precisa','pungente','atroz'].find(x=>!m.includes(x)&&(!MELHORIAS[x].req||m.includes(MELHORIAS[x].req))&&!(MELHORIAS[x].nao&&m.includes(MELHORIAS[x].nao))); if(opt){ m.push(opt); log(`Fabricar Item Superior: sua ${WEAPONS[h.eq.arma.b].n.toLowerCase()} fica ${MELHORIAS[opt].n}.`,'good'); } }
+    if(h.classe==='inventor' && h.nivel===9){ const it=randomLoot(G.floor+4); if(it.k==='arma'&&!it.mel.includes('flamejante')) it.mel.push('flamejante'); giveItem(it); log(`Fabricar Item Mágico: você termina ${itemName(it)}.`,'good'); }
+    if(h.classe==='inventor' && (h.nivel===2||h.nivel===5||h.nivel===8) && h.eq.arma){ const m=h.eq.arma.mel; const opt=['certeira','cruel','precisa','pungente','atroz'].find(x=>!m.includes(x)&&(!MELHORIAS[x].req||m.includes(MELHORIAS[x].req))&&!(MELHORIAS[x].nao&&m.includes(MELHORIAS[x].nao))); if(opt){ m.push(opt); log(`Fabricar Item Superior: sua ${WEAPONS[h.eq.arma.b].n.toLowerCase()} fica ${MELHORIAS[opt].n}.`,'good'); } }
     const after=calc(h); h.pv+=after.pv-before.pv; h.pm+=after.pm-before.pm;
     log(`Você alcança o ${h.nivel}º nível!`,'epic');
     if(h.nivel<MAX_LEVEL && h.xp>=XP_LEVEL(h.nivel+1)) h.lvlPending=true;
